@@ -5642,7 +5642,7 @@ body.dark .disclaimer-separator {
 
 /* Directed comments picker: a plain list of what each comment is */
 .comment-description { font-size: 13px; color: #444; line-height: 1.4; }
-.directed-comment-item--note { cursor: default; opacity: 0.75; }
+.directed-comment-item--note { cursor: default; border-style: dashed; }
 .directed-comment-item--note:hover { transform: none; border-color: #e9ecef; }
 .directed-adverse-note { color: #7f1d1d; background: #fdecea; border-left: 3px solid #c62828; padding: 4px 8px; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
 .directed-note { font-size: 11px; color: #555; margin-top: 6px; line-height: 1.35; }
@@ -5650,10 +5650,11 @@ body.dark .disclaimer-separator {
 
 /* Sections B and C comment boxes */
 
-/* Keying checklist (prints with the summary) */
+/* Keying checklist (screen and text export only) */
 .keying-checklist { background: #f8f9fa; border: 1px solid #ccd; border-radius: 8px; padding: 16px; margin: 0 0 20px; text-align: left; font-size: 14px; }
 .keying-checklist-title { color: #1e3c72; margin: 0 0 8px; }
 .keying-checklist-list li { margin-bottom: 8px; }
 .keying-checklist-line { white-space: pre-wrap; margin-left: 4px; }
 .keying-checklist-note { font-weight: 600; margin: 12px 0 4px; }
-@media print { .keying-checklist { break-inside: avoid; border: 1px solid #000; background: none; } }
+/* The keying checklist is for the screen and the text export; it never prints. */
+@media print { .keying-checklist { display: none !important; } }

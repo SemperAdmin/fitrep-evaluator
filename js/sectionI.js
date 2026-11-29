@@ -51,7 +51,7 @@ function sectionIKeyFact(text) {
     if (first.length <= SECTION_I_FACT_MAX) return sectionIEndSentence(first);
     const cut = first.slice(0, SECTION_I_FACT_MAX + 1);
     const at = cut.lastIndexOf(' ');
-    return cut.slice(0, at > 0 ? at : SECTION_I_FACT_MAX).replace(/[\s,;:.\-]+$/, '') + '…';
+    return cut.slice(0, at > 0 ? at : SECTION_I_FACT_MAX).replace(/[\s,;:.-]+$/, '') + '…';
 }
 
 /**
