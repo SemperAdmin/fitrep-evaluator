@@ -266,6 +266,10 @@ function startEvaluation() {
     
     isReportingSenior = (selection === 'yes');
     initializeTraits();
+    // No traits loaded (missing or broken trait data). initializeTraits has
+    // already shown the error toast. Stay on setup rather than hiding it and
+    // rendering an empty list, which opened a blank review screen.
+    if (allTraits.length === 0) return;
     // The setup values now live in evaluationMeta, so the setup form holds no
     // unsaved changes. Without this, Begin Evaluation asked "Navigate anyway?"
     // and Cancel left a blank page.
