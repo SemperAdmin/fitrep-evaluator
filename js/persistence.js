@@ -458,6 +458,7 @@
         }
 
         if (!global.document) return;
+        try { if (global.FitrepAssistantPanel && typeof global.FitrepAssistantPanel.resetAll === 'function') global.FitrepAssistantPanel.resetAll(); } catch (e) { report(e); }
 
         // Setup form, so editing from the beginning shows what was entered.
         setValue('marineNameInput', meta.marineName);

@@ -378,12 +378,14 @@
    * Insert (when the task writes to a field), Select answer (when it does
    * not) and Stop. Starts hidden; run() shows it.
    * @param {{target: function(): (HTMLElement|null)}} opts Where Insert writes.
-   * @returns {{root: HTMLElement, run: function(string): void, clear: function}} The area.
+   * @returns {{root: HTMLElement, run: function(string): void, clear: function, reset: function}} The area.
    */
   function createAnswerArea(opts) {
     let controller = null;
     let lastOutput = '';
     let confirmedContent = null;
+    // Bumped by reset(), so an answer that arrives for an old trait is dropped.
+    let generation = 0;
     const status = el('div', { class: 'assistant-status', role: 'status', 'aria-live': 'polite' });
     const output = el('div', { class: 'assistant-output', 'aria-label': 'GunnyBot answer' });
     const insertBtn = button('Insert (replaces the field’s text)', function () {
@@ -413,7 +415,22 @@
       status.textContent = '';
       insertBtn.hidden = true;
       selectBtn.hidden = true;
+      stopBtn.hidden = true;
       root.hidden = true;
+    }
+
+    // Collapse the area for a new step: abort any request still running, drop
+    // its late answer, forget a pending confirm-once, and clear the display.
+    function reset() {
+      generation += 1;
+      confirmedContent = null;
+      if (controller) {
+        const c = controller;
+        controller = null;
+        shared.busy = false;
+        try { c.abort(); } catch (_) { /* already finished */ }
+      }
+      clear();
     }
 
     function run(task) {
@@ -439,6 +456,7 @@
       }
       confirmedContent = null;
       shared.busy = true;
+      const mine = generation;
       controller = new AbortController();
       stopBtn.hidden = false;
       status.textContent = 'Asking GenAI.mil...';
@@ -449,6 +467,7 @@
         messages: buildMessages(task, content),
         signal: controller.signal
       }).then(function (r) {
+        if (mine !== generation) return;
         if (r.ok) {
           lastOutput = r.text;
           output.textContent = r.text;
@@ -460,14 +479,38 @@
           status.textContent = r.error;
         }
       }).catch(function (err) {
+        if (mine !== generation) return;
         status.textContent = err && err.name === 'AbortError' ? 'Stopped.' : 'The request failed.';
       }).then(function () {
+        if (mine !== generation) return;
         shared.busy = false;
         controller = null;
         stopBtn.hidden = true;
       });
     }
-    return { root: root, run: run, clear: clear };
+    return { root: root, run: run, clear: clear, reset: reset };
+  }
+
+  // The answer area of each field menu, by preset name, for resetField().
+  const fieldAnswers = {};
+
+  /**
+   * Collapse one field menu's answer for a new step: abort its request, clear
+   * the answer, status and Insert, and forget a pending confirm-once.
+   * @param {string} presetName justification or sectionI.
+   * @returns {void}
+   */
+  function resetField(presetName) {
+    const a = fieldAnswers[presetName];
+    if (a) a.reset();
+  }
+
+  /**
+   * Collapse every field menu's answer.
+   * @returns {void}
+   */
+  function resetAll() {
+    Object.keys(fieldAnswers).forEach(resetField);
   }
 
   /**
@@ -481,6 +524,7 @@
     const M = window.FitrepMenus;
     if (!preset || !M) return;
     const answer = createAnswerArea({ target: function () { return document.getElementById(preset.targetId); } });
+    fieldAnswers[name] = answer;
     const menu = M.createMenu({
       id: 'gunny-' + name,
       label: 'GunnyBot',
@@ -523,7 +567,7 @@
     M.openDialog({
       title: cfg.title,
       className: 'hm-dialog--wide',
-      onClose: function () { if (notesBox) notesBox.value = ''; answer.clear(); },
+      onClose: function () { if (notesBox) notesBox.value = ''; answer.reset(); },
       build: function (body) {
         body.appendChild(el('p', { class: 'assistant-lead', text: cfg.lead }));
         if (cfg.notes) {
@@ -576,6 +620,9 @@
     buildUserContent: buildUserContent,
     buildMessages: buildMessages,
     mountAll: mountAll,
+    resetField: resetField,
+    resetAll: resetAll,
+    createAnswerArea: createAnswerArea,
     buildSettingsPane: buildSettingsPane,
     openConsistencyDialog: openConsistencyDialog,
     openSectionKDialog: openSectionKDialog,

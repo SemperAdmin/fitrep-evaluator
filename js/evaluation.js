@@ -201,6 +201,7 @@ function requireLegalConsent() {
 
 function startEvaluation() {
     if (!requireLegalConsent()) return;
+    try { if (window.FitrepAssistantPanel && typeof window.FitrepAssistantPanel.resetAll === 'function') window.FitrepAssistantPanel.resetAll(); } catch (_) { if (typeof logError === 'function') logError(_); }
     const marineName = document.getElementById('marineNameInput').value.trim();
     const fromDate = document.getElementById('fromDateInput').value;
     const toDate = document.getElementById('toDateInput').value;
@@ -668,6 +669,8 @@ function finalizeTrait(grade) {
 
 function showJustificationModal() {
     const modal = document.getElementById('justificationModal');
+    // The dialog is reused for every trait: open GunnyBot's answer fresh each time.
+    try { if (window.FitrepAssistantPanel && typeof window.FitrepAssistantPanel.resetField === 'function') window.FitrepAssistantPanel.resetField('justification'); } catch (_) { if (typeof logError === 'function') logError(_); }
     const trait = pendingEvaluation.trait;
     
     document.getElementById('justificationTitle').textContent = 
