@@ -124,10 +124,14 @@ function renderSectionBCBoxes() {
             adv.className = 'section-i-style-check';
             adv.setAttribute('role', 'status');
             adv.setAttribute('aria-live', 'polite');
-            wrap.append(label, hint, ta, adv);
+            // Optional GunnyBot helper for this box (CHARTER-AMENDMENT-001.md).
+            const mount = document.createElement('div');
+            mount.setAttribute('data-assistant-panel', 'section' + section);
+            wrap.append(label, hint, ta, adv, mount);
             host.appendChild(wrap);
         });
     }
+    if (typeof window !== 'undefined' && window.FitrepAssistantPanel) window.FitrepAssistantPanel.mountAll();
     ['B', 'C'].forEach(section => {
         const ta = document.getElementById('sectionBCText' + section);
         if (ta) ta.value = evaluationMeta['section' + section] || '';

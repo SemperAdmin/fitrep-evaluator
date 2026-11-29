@@ -53,7 +53,7 @@ test('messages are a system prompt with guardrails, then the user text', () => {
 test('presets cover the justification and Section I fields', () => {
   assert.deepStrictEqual(Panel.PRESETS.start, { targetId: null, tasks: [] });
   assert.deepStrictEqual(Panel.PRESETS.justification, { targetId: 'justificationText', tasks: ['proofread', 'rewrite'] });
-  assert.deepStrictEqual(Panel.PRESETS.sectionI, { targetId: 'sectionITextarea', tasks: ['reviewSectionI', 'draft'] });
+  assert.deepStrictEqual(Panel.PRESETS.sectionI, { targetId: 'sectionITextarea', tasks: ['reviewSectionI', 'draft', 'checkConsistency'] });
 });
 
 test('start-page setup tells the user to begin in the helper tab', () => {
@@ -103,4 +103,102 @@ test('GunnyBot panels are hidden from print', () => {
   assert.match(print, /\[data-assistant-panel\]/);
   assert.match(print, /\.assistant-panel/);
   assert.match(print, /display:\s*none\s*!important/);
+});
+
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+
+const fullCtx = {
+  meta: { occasionType: 'AN', marineRank: 'SSgt', fromDate: '2026-01-01', toDate: '2026-11-30', average: '4.21' },
+  results: [
+    { section: 'Leadership', trait: 'Setting the Example', grade: 'F', gradeNumber: 6, justification: 'Ran the range.' },
+    { section: 'Mission Accomplishment', trait: 'Performance', grade: 'C', gradeNumber: 3, justification: 'Met standards.' }
+  ],
+  directed: ['Simultaneous report'],
+  sectionB: '- Supervises 12 Marines.',
+  sectionC: '- Cut inventory time by 20 percent.',
+  sectionI: 'Simultaneous report. MRO is outstanding.',
+  evaluatorName: 'CAPT REAL NAME',
+  marineName: 'SGT REAL NAME'
+};
+
+test('consistency check sends marks, directed, Section B, C and I, never names', () => {
+  const c = Panel.buildUserContent('checkConsistency', fullCtx);
+  assert.match(c, /Occasion: AN/);
+  assert.match(c, /FITREP average: 4\.21/);
+  assert.match(c, /Setting the Example: grade F \(6\)\. Justification: Ran the range\./);
+  assert.match(c, /Performance: grade C \(3\)/);
+  assert.match(c, /Directed comments:\n- Simultaneous report/);
+  assert.match(c, /Section B text:\n- Supervises 12 Marines\./);
+  assert.match(c, /Section C text:\n- Cut inventory time/);
+  assert.match(c, /Section I text:\nSimultaneous report\. MRO is outstanding\./);
+  assert.ok(!c.includes('REAL NAME'));
+  assert.match(Panel.buildUserContent('checkConsistency', { results: [], meta: {} }), /Section B text:\n\(none\)/);
+});
+
+test('new tasks exist and carry their MCO 1610.7B cites', () => {
+  const cites = {
+    checkConsistency: [/paragraph 7e/, /13b\(2\)/, /13b\(3\)/, /6c\(1\)\(c\)/, /verifiable, substantive/, /one-time accomplishment/],
+    reviewSectionB: [/chapter 4 paragraph 5/, /distinctive mark/, /no addendum/],
+    draftSectionB: [/chapter 4 paragraph 5/, /Use only the facts in the notes/],
+    reviewSectionC: [/chapter 4 paragraph 6/, /awards, other commendatory/],
+    draftSectionC: [/chapter 4 paragraph 6/, /selection board or court-martial/],
+    draftSectionK: [/paragraph 15c\(5\)/, /Never state, infer or invent a comparative mark/]
+  };
+  Object.keys(cites).forEach((task) => {
+    assert.ok(Prompts.ALLOWED_TASKS.includes(task), task);
+    const p = Prompts.getSystemPrompt(task);
+    cites[task].forEach((re) => assert.match(p, re, task));
+    assert.match(p, /Write plain text only/);
+  });
+  assert.match(Prompts.getSystemPrompt('checkConsistency'), /advisory only/);
+  assert.match(Prompts.getSystemPrompt('draftSectionK'), /Do not compute or invent the comparative assessment/);
+});
+
+test('Section K content carries the RO notes and names no one', () => {
+  const c = Panel.buildUserContent('draftSectionK', Object.assign({}, fullCtx, { text: 'RO saw the MRO weekly.' }));
+  assert.match(c, /Reviewing Officer notes:\nRO saw the MRO weekly\./);
+  assert.ok(!c.includes('REAL NAME'));
+  assert.deepStrictEqual(Panel.PRESETS.reviewingOfficer, { targetId: null, tasks: ['draftSectionK'], notes: true });
+});
+
+test('Section B and C helpers send only what the RS typed', () => {
+  assert.strictEqual(Panel.buildUserContent('draftSectionB', { text: 'ran motor pool' }), 'Rough notes from the Reporting Senior:\nran motor pool');
+  assert.strictEqual(Panel.buildUserContent('reviewSectionC', { text: '- did x' }), 'Section C draft to review:\n- did x');
+});
+
+test('PRESETS mount the new panels on the right fields', () => {
+  assert.deepStrictEqual(Panel.PRESETS.sectionB, { targetId: 'sectionBCTextB', tasks: ['reviewSectionB', 'draftSectionB'] });
+  assert.deepStrictEqual(Panel.PRESETS.sectionC, { targetId: 'sectionBCTextC', tasks: ['reviewSectionC', 'draftSectionC'] });
+  assert.deepStrictEqual(Panel.PRESETS.review, { targetId: null, tasks: ['checkConsistency'] });
+  assert.strictEqual(Panel.TASK_LABELS.checkConsistency, 'Check consistency with GunnyBot');
+  assert.strictEqual(Panel.TASK_LABELS.draftSectionB, 'Draft Section B with GunnyBot');
+  assert.strictEqual(Panel.TASK_LABELS.reviewSectionB, 'Proofread Section B');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(html, /data-assistant-panel="review"/);
+  assert.match(html, /data-assistant-panel="reviewingOfficer"/);
+  assert.match(fs.readFileSync(path.join(root, 'js', 'sectionBC.js'), 'utf8'), /'data-assistant-panel', 'section' \+ section/);
+});
+
+test('prompt hygiene lines are present', () => {
+  for (const task of ['draft', 'reviewSectionI']) {
+    const p = Prompts.getSystemPrompt(task);
+    assert.match(p, /superlative/i);
+    assert.match(p, /Simultaneous report/);
+  }
+  assert.match(Prompts.getSystemPrompt('draft'), /Do not add superlatives/);
+  assert.match(Prompts.getSystemPrompt('draft'), /begin Section I with "Simultaneous report"/);
+  const rw = Prompts.getSystemPrompt('rewrite');
+  assert.match(rw, /normal capitalization and no quotation marks/);
+  assert.match(rw, /grade is F or G/);
+  assert.match(rw, /verifiable, substantive/);
+});
+
+test('print rule hides every panel mount, including the new ones', () => {
+  const css = fs.readFileSync(path.join(root, 'css', 'assistant-panel.css'), 'utf8');
+  const print = css.slice(css.indexOf('@media print'));
+  assert.match(print, /\[data-assistant-panel\][\s\S]*display:\s*none\s*!important/);
+  // A generic attribute selector, so no per-preset rule is needed.
+  assert.ok(!/data-assistant-panel="/.test(print));
 });

@@ -43,14 +43,35 @@
     proofread: 'Proofread with GunnyBot',
     reviewSectionI: 'Proofread with GunnyBot',
     rewrite: 'Rewrite with GunnyBot',
-    draft: 'Draft Section I with GunnyBot'
+    draft: 'Draft Section I with GunnyBot',
+    checkConsistency: 'Check consistency with GunnyBot',
+    reviewSectionB: 'Proofread Section B',
+    draftSectionB: 'Draft Section B with GunnyBot',
+    reviewSectionC: 'Proofread Section C',
+    draftSectionC: 'Draft Section C with GunnyBot',
+    draftSectionK: 'RO: draft Section K comments with GunnyBot'
   };
+
+  // Tasks whose answer can be put in a field. The rest are advisory text.
+  const INSERT_TASKS = ['rewrite', 'draft', 'draftSectionB', 'draftSectionC'];
+  // Tasks that send the whole evaluation.
+  const EVALUATION_TASKS = ['draft', 'reviewSectionI', 'checkConsistency', 'draftSectionK'];
+
+  const K_NOTE =
+    'Optional, for the Reviewing Officer. This tool is built for the Reporting Senior\'s grading, so Section K is outside its ' +
+    'main scope. Type your own notes below; they are sent for this one request, not stored. The comparative assessment ' +
+    '(item 3) is yours alone and is never computed or suggested here. There is no field to insert into: select the ' +
+    'answer and copy it yourself.';
 
   // Where each panel sits, which field Insert writes to, and its tasks.
   const PRESETS = {
     start: { targetId: null, tasks: [] },
     justification: { targetId: 'justificationText', tasks: ['proofread', 'rewrite'] },
-    sectionI: { targetId: 'sectionITextarea', tasks: ['reviewSectionI', 'draft'] }
+    sectionI: { targetId: 'sectionITextarea', tasks: ['reviewSectionI', 'draft', 'checkConsistency'] },
+    sectionB: { targetId: 'sectionBCTextB', tasks: ['reviewSectionB', 'draftSectionB'] },
+    sectionC: { targetId: 'sectionBCTextC', tasks: ['reviewSectionC', 'draftSectionC'] },
+    review: { targetId: null, tasks: ['checkConsistency'] },
+    reviewingOfficer: { targetId: null, tasks: ['draftSectionK'], notes: true }
   };
 
   // Shared by every panel on the page: a key or model set in one panel shows
@@ -96,7 +117,13 @@
         'Grade: ' + (t.grade || '') + ' (grade ' + (t.gradeNumber || '') + ' of the A to G scale)\n\n' +
         'Justification to rewrite:\n' + (ctx.text || '');
     }
-    if (task === 'draft' || task === 'reviewSectionI') {
+    if (task === 'draftSectionB' || task === 'draftSectionC') {
+      return 'Rough notes from the Reporting Senior:\n' + (ctx.text || '');
+    }
+    if (task === 'reviewSectionB' || task === 'reviewSectionC') {
+      return 'Section ' + (task === 'reviewSectionB' ? 'B' : 'C') + ' draft to review:\n' + (ctx.text || '');
+    }
+    if (EVALUATION_TASKS.indexOf(task) !== -1) {
       const m = ctx.meta || {};
       const head = [];
       if (m.occasionType) head.push('Occasion: ' + m.occasionType);
@@ -114,7 +141,13 @@
       ];
       if (directed.length > 0) parts.push('Directed comments:\n' + directed.map(function (d) { return '- ' + d; }).join('\n'));
       if (task === 'reviewSectionI') parts.push('Section I draft to review:\n' + (ctx.text || ''));
-      else if (ctx.text) parts.push('Existing Section I text to improve:\n' + ctx.text);
+      else if (task === 'draft' && ctx.text) parts.push('Existing Section I text to improve:\n' + ctx.text);
+      if (task === 'checkConsistency') {
+        parts.push('Section B text:\n' + (ctx.sectionB || '(none)'));
+        parts.push('Section C text:\n' + (ctx.sectionC || '(none)'));
+        parts.push('Section I text:\n' + (ctx.sectionI || '(none)'));
+      }
+      if (task === 'draftSectionK') parts.push('Reviewing Officer notes:\n' + (ctx.text || ''));
       return parts.join('\n\n');
     }
     return ctx.text || '';
@@ -154,7 +187,7 @@
           gradeNumber: pending.gradeNumber
         };
       }
-    } else if (task === 'draft' || task === 'reviewSectionI') {
+    } else if (EVALUATION_TASKS.indexOf(task) !== -1) {
       const results = window.evaluationResults || {};
       ctx.results = Object.keys(results).map(function (k) { return results[k]; });
       ctx.directed = pageDirected();
@@ -169,6 +202,15 @@
         toDate: meta.toDate || '',
         average: average
       };
+      if (task === 'checkConsistency') {
+        ctx.sectionB = String(meta.sectionB || '').trim();
+        ctx.sectionC = String(meta.sectionC || '').trim();
+        // The Section I box is the live text while that card is open; after
+        // the card closes, the saved text is.
+        const box = document.getElementById('sectionITextarea');
+        const live = box && box.offsetParent !== null ? box.value.trim() : '';
+        ctx.sectionI = live || String(meta.sectionIComments || '').trim();
+      }
     }
     return ctx;
   }
@@ -241,7 +283,10 @@
   }
 
   function buildControls(preset) {
-    const target = function () { return document.getElementById(preset.targetId); };
+    const notesBox = preset.notes
+      ? el('textarea', { class: 'assistant-input assistant-notes', rows: '6', 'aria-label': 'Reviewing Officer notes (not stored)' })
+      : null;
+    const target = function () { return notesBox || document.getElementById(preset.targetId); };
     let controller = null;
     let busy = false;
     let lastOutput = '';
@@ -265,6 +310,8 @@
       insertBtn.hidden = true;
     });
     insertBtn.hidden = true;
+    const selectBtn = button('Select answer (then press Ctrl+C to copy)', function () { selectNodeText(output); });
+    selectBtn.hidden = true;
     const stopBtn = button('Stop', function () { if (controller) controller.abort(); });
     stopBtn.hidden = true;
     const taskBtns = [];
@@ -296,10 +343,12 @@
     function run(task) {
       if (busy || !Keyring.hasKey()) return;
       insertBtn.hidden = true;
+      selectBtn.hidden = true;
       output.textContent = '';
       lastOutput = '';
       const ctx = pageContext(task, target());
-      const hasBody = task === 'draft' ? ctx.results.length > 0 : ctx.text !== '';
+      const needsMarks = task === 'draft' || task === 'checkConsistency';
+      const hasBody = needsMarks ? ctx.results.length > 0 : ctx.text !== '';
       if (!hasBody) { status.textContent = 'Nothing to send yet. Enter some text first.'; return; }
       const content = buildUserContent(task, ctx);
       const verdict = Scan.scanForSensitiveData(content);
@@ -325,7 +374,8 @@
           lastOutput = r.text;
           output.textContent = r.text;
           status.textContent = 'Done. Advisory only. Check it against MCO 1610.7B.';
-          insertBtn.hidden = task === 'proofread' || task === 'reviewSectionI';
+          insertBtn.hidden = INSERT_TASKS.indexOf(task) === -1;
+          selectBtn.hidden = !preset.notes;
         } else {
           status.textContent = r.error;
         }
@@ -350,6 +400,8 @@
       lastOutput = '';
       output.textContent = '';
       insertBtn.hidden = true;
+      selectBtn.hidden = true;
+      if (notesBox) notesBox.value = '';
       notifyAll();
     });
     const loadBtn = button('Load models', function () {
@@ -391,13 +443,17 @@
     }
     // Inside the evaluation: task buttons only. The key and model are set
     // once, in the GunnyBot panel on the main page.
-    return el('div', { class: 'assistant-controls' }, [
+    const lead = notesBox
+      ? [el('p', { class: 'assistant-notice', text: K_NOTE }), el('label', { text: 'Your notes for Section K (not stored)' }), notesBox]
+      : [];
+    return el('div', { class: 'assistant-controls' }, lead.concat([
       needKey,
       el('div', { class: 'assistant-row' }, taskBtns.concat([stopBtn])),
       status,
       output,
-      insertBtn
-    ]);
+      insertBtn,
+      selectBtn
+    ]));
   }
 
   /**
@@ -408,8 +464,11 @@
   function buildPanel(preset) {
     const local = LocalHost.isLoopback(window.location.hostname);
     const isStart = preset.tasks.length === 0;
+    const title = isStart ? 'GunnyBot (optional): set it up before you start'
+      : preset.notes ? 'RO: draft Section K comments with GunnyBot (optional, GenAI.mil)'
+      : 'GunnyBot (optional, GenAI.mil)';
     return el('details', { class: 'assistant-panel' }, [
-      el('summary', { text: isStart ? 'GunnyBot (optional): set it up before you start' : 'GunnyBot (optional, GenAI.mil)' }),
+      el('summary', { text: title }),
       el('p', { class: 'assistant-notice', text: NOTICE }),
       local ? buildControls(preset) : buildSetup(isStart ? START_SETUP_LEAD : LATE_SETUP_LEAD)
     ]);
@@ -432,6 +491,8 @@
     buildMessages: buildMessages,
     mountAll: mountAll,
     PRESETS: PRESETS,
+    TASK_LABELS: TASK_LABELS,
+    K_NOTE: K_NOTE,
     START_SETUP_LEAD: START_SETUP_LEAD,
     NOTICE: NOTICE
   };
