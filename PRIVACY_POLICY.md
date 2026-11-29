@@ -102,7 +102,7 @@ When you press Proofread with GunnyBot, Rewrite with GunnyBot, or Draft Section 
 - The Marine ID and evaluator name are never sent. The Marine ID must match the synthetic pattern before anything is sent.
 - Text shaped like an SSN or EDIPI is blocked. Health terms require a second press to send.
 - Your key stays in page memory only. The helper stores and logs nothing.
-- GenAI.mil processes the text under its own terms. It is approved for CUI, not PII or PHI (MARADMIN 018/26). Use synthetic data only.
+- GenAI.mil processes the text under its own terms. GenAI.mil is authorized for CUI and PII, not PHI. This Application still takes synthetic data only.
 
 ## 7. Data Subject Rights
 

@@ -25,7 +25,8 @@
 
   const DEFAULT_ID_PATTERN = /^MARINE_[A-Z]+_\d{2}$/;
   const NOTICE =
-    'Synthetic data only. Do not enter PII or PHI. GenAI.mil is approved for CUI, not PII/PHI (MARADMIN 018/26).';
+    'Synthetic data only, under this tool\'s charter. Do not enter real names, IDs or PHI. ' +
+    '(GenAI.mil itself is authorized for CUI and PII, not PHI.)';
   const ID_REFUSAL =
     'Not sent. The Marine identifier from setup is not a synthetic ID such as MARINE_ALPHA_01. ' +
     'Start the evaluation with a synthetic identifier.';

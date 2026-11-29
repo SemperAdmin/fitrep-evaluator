@@ -1,6 +1,8 @@
 /**
- * Outbound screen for text bound for GenAI.mil. GenAI.mil is approved for
- * CUI, not PII or PHI (MARADMIN 018/26). This is a heuristic, not a
+ * Outbound screen for text bound for GenAI.mil. GenAI.mil itself is
+ * authorized for CUI and PII, not PHI, but this proof of concept is
+ * synthetic-data only (PoC-CHARTER 4.a), so real identifiers still block.
+ * This is a heuristic, not a
  * guarantee, and it is not the only control: the synthetic-ID gate in the
  * panel and the synthetic-data rule in the charter stand beside it.
  *
@@ -41,7 +43,7 @@
         warn: false,
         findings: ids,
         message: 'Not sent. Your text contains ' + ids.join(', ') +
-          '. GenAI.mil is approved for CUI, not PII or PHI (MARADMIN 018/26). ' +
+          '. This tool takes synthetic data only (PoC charter 4.a). ' +
           'Remove the personal detail and try again.'
       };
     }
@@ -54,7 +56,7 @@
         warn: true,
         findings: terms,
         message: 'Your text contains ' + terms.join(', ') + '. Make sure it names no real person. ' +
-          'GenAI.mil is approved for CUI, not PII or PHI (MARADMIN 018/26). Press the button again to send it.'
+          'This tool takes synthetic data only, and GenAI.mil is not authorized for PHI. Press the button again to send it.'
       };
     }
     return { blocked: false, warn: false, findings: [], message: '' };

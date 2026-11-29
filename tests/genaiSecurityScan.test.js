@@ -9,7 +9,7 @@ test('SSN and EDIPI shapes are blocked', () => {
     const v = Scan.scanForSensitiveData(t);
     assert.strictEqual(v.blocked, true, t);
     assert.strictEqual(v.warn, false, t);
-    assert.match(v.message, /MARADMIN 018\/26/);
+    assert.match(v.message, /synthetic data only/);
   }
 });
 
