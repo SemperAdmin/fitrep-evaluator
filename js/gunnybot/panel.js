@@ -34,6 +34,8 @@
   const START_READY =
     'Set your key here before you start, or later in either GunnyBot panel. The same key works in the ' +
     'justification dialog (Proofread, Rewrite) and on the Section I card (Proofread, Draft) for as long as this tab stays open.';
+  const NEED_KEY =
+    'No GenAI.mil key in this tab. Set it in the GunnyBot panel on the main page before you start an evaluation.';
   const START_SETUP_LEAD =
     'Using GunnyBot? Set it up before you start. Your evaluation lives only in this tab and cannot move ' +
     'to the helper tab later, so start the evaluation in the helper tab.';
@@ -245,6 +247,7 @@
     const keyInput = el('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'GenAI.mil key', class: 'assistant-input' });
     const keyStatus = el('span', { class: 'assistant-status' });
     const keyLabel = el('label', { text: 'Your GenAI.mil key (held in memory only, never stored)' });
+    const needKey = el('p', { class: 'assistant-status', text: NEED_KEY });
     const modelSel = el('select', { 'aria-label': 'Model', class: 'assistant-input' }, [
       el('option', { value: Client.DEFAULT_MODEL, text: Client.DEFAULT_MODEL })
     ]);
@@ -283,6 +286,7 @@
       forgetBtn.hidden = !has;
       syncModels();
       taskBtns.forEach(function (b) { b.disabled = busy || !Keyring.hasKey(); });
+      needKey.hidden = has;
       stopBtn.hidden = !busy;
     }
 
@@ -311,7 +315,7 @@
       // One attempt. No automatic retry: a completion bills STARK credits.
       Client.chat({
         apiKey: Keyring.getKey(),
-        model: modelSel.value,
+        model: shared.model,
         messages: buildMessages(task, content),
         signal: controller.signal
       }).then(function (r) {
@@ -383,12 +387,15 @@
         status
       ]));
     }
-    return el('div', { class: 'assistant-controls' }, common.concat([
+    // Inside the evaluation: task buttons only. The key and model are set
+    // once, in the GunnyBot panel on the main page.
+    return el('div', { class: 'assistant-controls' }, [
+      needKey,
       el('div', { class: 'assistant-row' }, taskBtns.concat([stopBtn])),
       status,
       output,
       insertBtn
-    ]));
+    ]);
   }
 
   /**
