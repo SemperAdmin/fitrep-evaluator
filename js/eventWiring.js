@@ -61,9 +61,6 @@
   }
 
   var CHANGE_ACTIONS = {
-    'update-dynamic-comment': function (el) {
-      callGlobal('updateDynamicComment', [el.dataset.commentKey, el.value]);
-    },
     'update-directed-comment': updateDirectedComment,
     'accordion-toggle': function (el) {
       if (el.nextElementSibling) el.nextElementSibling.setAttribute('aria-expanded', el.checked);
@@ -73,6 +70,7 @@
   };
 
   var INPUT_ACTIONS = {
+    'update-section-bc': function (el) { callGlobal('updateSectionBC', [el.dataset.section, el.value]); },
     'update-directed-comment': updateDirectedComment
   };
 

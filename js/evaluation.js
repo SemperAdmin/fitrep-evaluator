@@ -1162,6 +1162,10 @@ function showSummary() {
         }
     } catch (_) { if (typeof logError === 'function') logError(_); }
 
+    try {
+        if (typeof renderKeyingChecklist === 'function') renderKeyingChecklist();
+    } catch (_) { if (typeof logError === 'function') logError(_); }
+
     const summaryGrid = document.getElementById('summaryGrid');
     summaryGrid.innerHTML = '';
 
@@ -1171,6 +1175,19 @@ function showSummary() {
         if (startOverBtn) startOverBtn.style.display = '';
     } catch (_) { if (typeof logError === "function") logError(_); }
     
+    // Sections B and C come first, as on the form.
+    [['sectionB', 'Section B - Billet Description'], ['sectionC', 'Section C - Billet Accomplishments']].forEach(pair => {
+        const text = String(evaluationMeta[pair[0]] || '').trim();
+        if (!text) return;
+        const bc = document.createElement('div');
+        bc.className = 'summary-item';
+        bc.innerHTML = `
+            <div class="summary-trait">${escapeHtml(pair[1])}</div>
+            <div class="summary-justification" style="max-height: none; white-space: pre-line;">${nl2br(text)}</div>
+        `;
+        summaryGrid.appendChild(bc);
+    });
+
     // Add trait evaluations
     Object.keys(evaluationResults).forEach(key => {
         const result = evaluationResults[key];

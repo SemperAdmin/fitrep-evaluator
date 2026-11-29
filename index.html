@@ -364,8 +364,8 @@
         <div class="directed-comments-card" id="directedCommentsCard">
             <h2 style="text-align: center; color: #1e3c72; margin-bottom: 20px;">Directed Comments Selection</h2>
             <p style="text-align: center; color: #666; margin-bottom: 30px;">
-                Select applicable directed comments that must be included in Section I per MCO 1610.7B. 
-                Click to select/deselect each comment that applies to this evaluation.
+                Select the directed comments that apply, grouped by the Section A item they cite (MCO 1610.7B ch. 4 para 18b, as amended). 
+                Wording is prescribed; you fill in the blanks. They are placed in Section I in the prescribed order.
             </p>
             
             <div class="directed-comments-grid" id="directedCommentsGrid"></div>
@@ -376,6 +376,10 @@
                 <div id="selectedCommentsForm"></div>
             </div>
             
+            <div class="section-bc-boxes" id="sectionBCBoxes">
+                <h3 style="color: #1e3c72; margin: 20px 0 10px;">Section B and Section C comments</h3>
+            </div>
+
             <div class="button-row">
                 <button class="btn btn-meets" data-action="finalize-directed-comments">Continue to Section I</button>
             </div>
@@ -393,6 +397,7 @@
             </p>
             <div id="evaluationMeta" style="text-align: center; margin: 20px 0; color: #666;"></div>
             <div class="adverse-notice" id="adverseNoticeSummary" role="alert" hidden></div>
+            <div class="keying-checklist" id="keyingChecklist"></div>
             <div class="summary-grid" id="summaryGrid"></div>
             <div class="export-section">
                 <div class="button-row">
@@ -611,7 +616,10 @@
     <script src="js/utils.js"></script>
     <script src="js/validation.js"></script>
     <script src="js/sectionI.js"></script>
+    <script src="js/directedCommentCatalog.js"></script>
     <script src="js/directedComments.js"></script>
+    <script src="js/sectionBC.js"></script>
+    <script src="js/keyingChecklist.js"></script>
     <script src="js/memoryManager.js"></script>
     <script src="js/performance.js"></script>
     <script src="js/ui-states.js"></script>

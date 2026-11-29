@@ -102,24 +102,11 @@ function calculateFitrepAverage() {
     return avg.toFixed(2);
 }
 
-// Map of directed-comment keys that render a report adverse to a citation per
-// MCO 1610.7B ch. 5. Keys verified against js/directedComments.js. Low averages,
-// B/C marks, and decline are deliberately NOT triggers (md:5171-5190).
-const ADVERSE_DIRECTED_COMMENT_REASONS = {
-    relief_for_cause: 'Relief for cause (MCO 1610.7B ch. 5)',
-    not_recommended: 'Not recommended for promotion (ch. 5 par. 3a(1)(c))',
-    disciplinary_action: 'Disciplinary action (ch. 5 par. 3a(1)(b))',
-    failed_pft_cft: 'PFT/CFT failure (ch. 5 par. 3a(1)(e))',
-    bcp: 'Assignment to BCP (ch. 5 par. 3a(1)(f))',
-    adverse_material: 'Adverse/derogatory material (ch. 5 par. 3a(1)(a))'
-};
-
 /**
  * Recompute, from current state, whether this report is adverse per
  * MCO 1610.7B ch. 5. In-scope triggers: any attribute marked "A" (sections
- * D-H; md:5169, 5954, 3193-3195) and user-selected adverse directed comments.
- * Body-composition is adverse only when the failing option is selected
- * (md:6646). Low averages / B-C marks / decline are NOT triggers (md:5171-5190).
+ * D-H; md:5169, 5954, 3193-3195) and user-selected directed comments whose
+ * catalog entry is flagged adverse (js/directedCommentCatalog.js). Low averages / B-C marks / decline are NOT triggers (md:5171-5190).
  * No stored flag — caller recomputes on every render/export.
  * @returns {{isAdverse: boolean, aTraits: string[], reasons: string[]}}
  */
@@ -140,14 +127,10 @@ function getAdverseFindings() {
         if (typeof selectedDirectedComments !== 'undefined'
             && Array.isArray(selectedDirectedComments)) {
             selectedDirectedComments.forEach(key => {
-                if (Object.prototype.hasOwnProperty.call(ADVERSE_DIRECTED_COMMENT_REASONS, key)) {
-                    reasons.push(ADVERSE_DIRECTED_COMMENT_REASONS[key]);
-                } else if (key === 'body_composition') {
-                    const data = (typeof directedCommentsData === 'object' && directedCommentsData)
-                        ? (directedCommentsData[key] || {}) : {};
-                    if (data.selectedOption === 'exceeds_whtr_and_body_fat') {
-                        reasons.push('Body composition failure — exceeds WHtR and body fat standards (ch. 5 par. 3a(1)(f))');
-                    }
+                const def = (typeof directedComments === 'object' && directedComments)
+                    ? directedComments[key] : null;
+                if (def && def.adverse) {
+                    reasons.push(def.title + ' (' + def.reference + ')');
                 }
             });
         }
@@ -188,6 +171,11 @@ function buildExportText() {
     exportText += `Period: ${evaluationMeta.fromDate} to ${evaluationMeta.toDate}\n`;
     exportText += `Reporting Senior: ${evaluationMeta.evaluatorName}\n`;
     exportText += `Completed: ${new Date().toLocaleDateString()}\n\n`;
+
+    if (typeof currentKeyingChecklist === 'function') {
+        exportText += buildKeyingChecklistText(currentKeyingChecklist());
+    }
+
     exportText += "FITREP Average: " + fitrepAverage + "\n";
     exportText += "Note: Raw 1-7 average of observed attribute marks (A=1 ... G=7).\n";
     exportText += "This is NOT the relative value; relative value is computed by HQMC\n";
