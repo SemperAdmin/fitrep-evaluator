@@ -1972,6 +1972,7 @@ body.dark .container .section-i-textarea {
   .grade-groups-panel,
   .directed-comments-grid,
   .word-count-display,
+  .section-i-style-check,
   .word-count,
   .performance-tier-display,
   /* Runtime overlays must never appear in printed output */
@@ -2281,3 +2282,17 @@ body.dark .container .section-i-textarea {
     background: #f4f4f4 !important;
   }
 }
+
+/* Section I advisory style check (MCO 1610.7B ch. 4 par. 13c(2)) */
+.section-i-style-check { display: none; }
+.section-i-style-check.has-warnings {
+  display: block;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid #b45309;
+  border-radius: 4px;
+  font-size: var(--text-xs);
+  color: var(--color-foreground);
+}
+.section-i-style-check ul { margin: 4px 0 0 18px; padding: 0; }
