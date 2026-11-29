@@ -200,6 +200,10 @@ function buildExportText() {
         exportText += buildAdverseNoticeText(adverse) + "\n\n";
     }
 
+    if (evaluationMeta.sectionHApplies === false) {
+        exportText += "Section H: N/O\n\n";
+    }
+
     exportText += "TRAIT EVALUATIONS:\n";
     exportText += "==================\n";
     Object.keys(evaluationResults).forEach(key => {

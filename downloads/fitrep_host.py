@@ -110,7 +110,8 @@ FORWARDED_RESPONSE_HEADERS = (
 # host from here. The header form also admits what a <meta> tag cannot.
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; object-src 'none'; base-uri 'none'; script-src 'self'; "
-    "style-src 'self' 'unsafe-inline'; connect-src 'self'"
+    "style-src 'self' 'unsafe-inline'; form-action 'self'; connect-src 'self'; "
+    "frame-ancestors 'none'"
 )
 
 MCEN_SITES = {
@@ -504,6 +505,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+        self.send_header("X-Frame-Options", "DENY")
         super().end_headers()
 
     # ---- routing

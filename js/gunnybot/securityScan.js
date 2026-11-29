@@ -8,8 +8,8 @@
  * No health-keyword check. SemperScribe dropped it because bare substrings
  * (Branch Health Clinic, medical readiness) tripped constantly.
  *
- * This is not the only control here. The synthetic-ID gate in the panel and
- * the synthetic-data rule in the charter (4.a) stand beside it.
+ * This is not the only control here. The synthetic-data rule in the charter
+ * (4.a) stands beside it. Nothing in the app enforces that rule in code.
  */
 /* global module */
 (function () {

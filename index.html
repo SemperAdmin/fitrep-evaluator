@@ -7,7 +7,8 @@
          style-src keeps 'unsafe-inline' for the many inline style attributes.
          frame-ancestors is omitted: it is ignored in <meta> and needs an HTTP
          header, which static GitHub Pages hosting cannot set. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+    <!-- frame-ancestors is ignored in a meta CSP; the helper sends it as a header. Hosts should send X-Frame-Options/frame-ancestors too. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>FITREP Evaluator - Methodology Aid Only</title>
     <!-- Semper Admin token system loads first so all downstream styles inherit the variables. -->
@@ -179,12 +180,13 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label" for="reportingSeniorSelect">Is the person being evaluated a Reporting Senior?</label>
+                <label class="form-label" for="reportingSeniorSelect">Does the Marine being evaluated serve as a reporting official (RS or RO)?</label>
                 <select class="setup-select" id="reportingSeniorSelect" required aria-required="true">
                     <option value="">Select...</option>
                     <option value="yes">Yes - Include Section H (Evaluation Responsibilities)</option>
-                    <option value="no">No - Standard Evaluation (Sections D-G only)</option>
+                    <option value="no">No - Standard Evaluation (Sections D-G only; Section H is N/O)</option>
                 </select>
+                <p id="sectionHEnlistedNote" hidden style="font-size: 12px; margin: 6px 0 0 0;">Section H applies to reporting officials. It is normally N/O for enlisted Marines (MCO 1610.7B, ch. 4).</p>
             </div>
             
             <div class="form-group" id="rsInfoGroup">
@@ -580,7 +582,7 @@
             <button class="mode-option-btn" data-action="start-standalone">
                 <div class="mode-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
                 <div class="mode-title">Begin Methodology Walkthrough</div>
-                <div class="mode-description">Run a single evaluation against a synthetic persona. No data is saved.</div>
+                <div class="mode-description">Run a single evaluation. Use synthetic data only. No data is saved.</div>
             </button>
         </div>
 
@@ -589,7 +591,7 @@
 
         <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
             <p style="font-size: 13px; color: #b71c1c;">
-                <strong>Synthetic data only:</strong> Use synthetic identifiers only. No real Marine names, EDIPIs, ranks tied to individuals, or narrative text.
+                <strong>Synthetic data only:</strong> Do not enter real Marine names, EDIPIs, ranks tied to individuals, or narrative text.
             </p>
         </div>
 

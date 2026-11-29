@@ -217,6 +217,21 @@ function startEvaluation() {
         return;
     }
 
+    // The period must run forward. Dates are YYYY-MM-DD, which compare as text.
+    if (toDate < fromDate) {
+        alert('The reporting period end date must be on or after the start date.');
+        return;
+    }
+    // MCO 1610.7B ch.3 para 5c (docs/MCO_1610.7B.md:1598-1600) and the Section I
+    // block-by-block guidance (docs/MCO_1610.7B.md:4897-4898): a report covering
+    // 89 days or less is an exception, and the RS must indicate and explain it.
+    // A warning only: the RS may continue.
+    const periodDays = Math.round((Date.parse(toDate + 'T00:00:00Z') - Date.parse(fromDate + 'T00:00:00Z')) / 86400000) + 1;
+    if (periodDays <= 89) {
+        const proceed = confirm('This reporting period is ' + periodDays + ' days. MCO 1610.7B requires the RS to indicate and explain, in Section I, an observed report covering 89 days or less as an exception (ch. 3 para 5c; Section I guidance), with a directed comment where applicable. Continue?');
+        if (!proceed) return;
+    }
+
     // Rank/occasion rules per MCO 1610.7B ch.3 (docs/MCO_1610.7B.md:1185-1220,1454-1461,1508-1511)
     try {
         const fvc = global.FormValidationCore;
@@ -238,6 +253,8 @@ function startEvaluation() {
         fromDate,
         toDate,
         evaluatorName,
+        // Whether Section H applies. When false the summary and export say N/O.
+        sectionHApplies: selection === 'yes',
         // New: store occasion in evaluationMeta
         occasionType
     });
@@ -300,6 +317,9 @@ function syncOccasionAvailability() {
                 : null;
             if (check && check.message) showToast(check.message, 'warning');
         }
+        // Section H applies to reporting officials; enlisted are normally N/O.
+        const note = document.getElementById('sectionHEnlistedNote');
+        if (note) note.hidden = !/^(Pvt|PFC|LCpl|Cpl|Sgt|SSgt|GySgt|MSgt|1stSgt|MGySgt|SgtMaj)$/.test(rank);
     } catch (_) { if (typeof logError === 'function') logError(_); }
 }
 
@@ -315,7 +335,7 @@ function initializeTraits() {
     }
 
     if (!firepData.sections || typeof firepData.sections !== 'object') {
-        console.error('firepData.sections is missing or invalid:', firepData);
+        console.error('firepData.sections is missing or invalid.');
         showToast('Error loading trait sections. Please refresh the page.', 'error');
         return;
     }
@@ -388,10 +408,6 @@ function renderCurrentTrait() {
 
     const trait = traitBeingReevaluated || allTraits[currentTraitIndex];
     
-    // Debug logging
-    console.log('Current trait:', trait);
-    console.log('Current evaluation level:', currentEvaluationLevel);
-    console.log('Grade descriptions:', trait.gradeDescriptions);
     
     // Use trait-specific grade description, fallback to generic if not available
     let gradeDescription = '';
@@ -1132,7 +1148,7 @@ function showSummary() {
         <strong>Marine:</strong> ${safeMarine} | 
         <strong>Period:</strong> ${safeFrom} to ${safeTo} | 
         <strong>Reporting Senior:</strong> ${safeEvaluator} | 
-        <strong>Completed:</strong> ${new Date().toLocaleDateString()}
+        <strong>Completed:</strong> ${new Date().toLocaleDateString()}${evaluationMeta.sectionHApplies === false ? ' | <strong>Section H:</strong> N/O' : ''}
     `;
 
     // Recompute adverse designation from current state (now includes any

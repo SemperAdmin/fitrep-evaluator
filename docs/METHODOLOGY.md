@@ -13,4 +13,4 @@ Each marking decision routes through one of three options: Does Not Meet, Meets,
 
 ## Synthetic Data Fixture
 
-The application loads a static fixture file containing notional Marines with placeholder identifiers such as Marine Alpha-01, Marine Bravo-02, and so on. The fixture is the only acceptable input source. The fixture file resides at js/syntheticFixture.js and is loaded at startup. Any code path that ingests user-entered names is a defect to be filed and remediated.
+The application loads a static fixture file containing notional Marines with placeholder identifiers such as Marine Alpha-01, Marine Bravo-02, and so on. The fixture file resides at js/syntheticFixture.js and is loaded at startup. The app does not read it as an input source and does not check what you type: use of synthetic data only is a rule for users (PoC-CHARTER.md paragraph 4.a), not something the code enforces.

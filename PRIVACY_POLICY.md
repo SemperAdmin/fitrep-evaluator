@@ -60,7 +60,6 @@ Your data is automatically deleted when:
 - You close the browser tab
 - You reload the page
 - You close your browser
-- Your browser session expires (default: 30 minutes of inactivity)
 
 **No archive, export, or recovery mechanism exists.** This is intentional. The Application does not retain or transmit user inputs.
 
@@ -126,7 +125,7 @@ All data collection and persistence mechanisms (localStorage, sessionStorage, fe
 
 **You must use only the synthetic data fixture provided with this Application.**
 
-The fixture contains fictional Marines with placeholder identifiers (e.g., "MARINE_ALPHA_01", "MARINE_BRAVO_02") and is the only acceptable input source.
+The fixture contains fictional Marines with placeholder identifiers (e.g., "MARINE_ALPHA_01", "MARINE_BRAVO_02") and is the only data this Application is meant to be used with. The Application does not check what you enter; the rule is yours to follow.
 
 **Entering real data is a misuse of this tool, which is not an authorized system for government controlled information.** If you enter real data by mistake, reload the page to discard it.
 

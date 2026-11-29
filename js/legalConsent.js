@@ -164,7 +164,7 @@ All information is stored **in your browser's memory only** during your active s
 - Backed up to cloud services
 - Retained after you close the browser or reload the page
 
-Your data is automatically deleted when you close the tab, reload the page, or your session expires (default: 30 minutes).
+Your data is automatically deleted when you close the tab or reload the page.
 
 **Hosting.** The hosting platforms (cloud.gov and GitHub Pages) keep standard web server access logs, such as IP address, time, requested page and browser type, for operations and security. Semper Admin does not add tracking of its own.
 

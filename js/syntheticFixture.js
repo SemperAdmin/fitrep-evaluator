@@ -3,7 +3,7 @@
  *
  * PROOF OF CONCEPT. NOT A SYSTEM OF RECORD.
  *
- * This fixture is the only acceptable input source for the PoC. All personas
+ * This fixture is the sample data set for the PoC; the app does not enforce its use. All personas
  * use a clearly-fake naming convention (MARINE_ALPHA_##) so a reviewer cannot
  * confuse them with real Marines on the file system or in screenshots.
  *

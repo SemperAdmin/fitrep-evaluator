@@ -111,3 +111,44 @@ test('version is bumped and the policy lists exactly the two calls', () => {
   );
   assert.strictEqual(win.NETWORK_POLICY.fetchAllowed, false);
 });
+
+test('object-trick: the URL that was checked is the URL that is fetched', async () => {
+  const { win, calls } = load('http://127.0.0.1:8768');
+  // url is allowed, but toString() points somewhere else. fetch() would
+  // stringify such an object, so the guard must hand fetch a plain string.
+  const trick = {
+    url: '/api/v1/models',
+    method: 'GET',
+    toString() { return 'https://evil.example/steal'; }
+  };
+  assert.strictEqual(await win.fetch(trick), 'REAL');
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(typeof calls[0].input, 'string');
+  assert.strictEqual(calls[0].input, 'http://127.0.0.1:8768/api/v1/models');
+});
+
+test('object-trick: a url getter that changes on the second read is read once', async () => {
+  const { win, calls } = load('http://127.0.0.1:8768');
+  let reads = 0;
+  const trick = { get url() { reads++; return reads === 1 ? '/api/v1/models' : 'https://evil.example/x'; } };
+  await win.fetch(trick);
+  assert.strictEqual(calls[0].input, 'http://127.0.0.1:8768/api/v1/models');
+});
+
+test('object-trick: a blocked object is refused and the original init is passed unchanged when allowed', async () => {
+  const { win, calls } = load('http://127.0.0.1:8768');
+  assert.throws(() => win.fetch({ url: 'https://evil.example/api/v1/models', toString() { return '/api/v1/models'; } }), BLOCKED);
+  const init = { method: 'POST', body: '{}', headers: { a: 'b' } };
+  await win.fetch('/api/v1/chat/completions', init);
+  assert.strictEqual(calls[0].init, init);
+});
+
+test('blocked fetch logs only method and pathname, never arguments or headers', () => {
+  const logged = [];
+  const { win, sandbox } = load('http://127.0.0.1:8768');
+  sandbox.console.error = function () { logged.push(Array.prototype.slice.call(arguments)); };
+  assert.throws(() => win.fetch('https://api.genai.mil/v1/x?token=SECRET', { method: 'POST', headers: { Authorization: 'Bearer SECRET' }, body: 'SECRET' }), BLOCKED);
+  const text = JSON.stringify(logged);
+  assert.ok(!text.includes('SECRET'), text);
+  assert.ok(text.includes('POST /v1/x'), text);
+});

@@ -11,3 +11,17 @@ docs/
 package.json
 package-lock.json
 host-python/
+# Internal docs, not linked from the app or needed at runtime.
+COMPLIANCE_AUDIT_REPORT.md
+PHASE1_REMAINING.md
+GITHUB_SETUP.md
+.gitattributes
+.cfignore
+manifest.yml
+# Internal docs, not linked from the app or needed at runtime.
+COMPLIANCE_AUDIT_REPORT.md
+PHASE1_REMAINING.md
+GITHUB_SETUP.md
+.gitattributes
+.cfignore
+manifest.yml
