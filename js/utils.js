@@ -350,6 +350,7 @@ function resetEvaluation() {
         directedCommentsData = {};
         generatedSectionI = '';
         currentGenerationStyle = 'scaffold';
+        try { if (window.FitrepAssistantPanel && typeof window.FitrepAssistantPanel.resetAll === 'function') window.FitrepAssistantPanel.resetAll(); } catch (_) { if (typeof logError === 'function') logError(_); }
 
         // The saved draft is part of "all progress": clear it so a reload starts clean.
         try { if (window.FitrepDraft) window.FitrepDraft.clear(); } catch (_) { if (typeof logError === 'function') logError(_); }

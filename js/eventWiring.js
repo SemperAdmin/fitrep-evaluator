@@ -31,6 +31,7 @@
     'start-evaluation': function () { callGlobal('startEvaluation'); },
     'proceed-directed-comments': function () { callGlobal('proceedToDirectedComments'); },
     'generate-section-i': function () { callGlobal('generateSectionIComment'); },
+    'regenerate-style': function (el) { callGlobal('regenerateWithStyle', [el && el.dataset ? el.dataset.style : undefined]); },
     'finalize-section-i': function () { callGlobal('finalizeSectionI'); },
     'finalize-directed-comments': function () { callGlobal('finalizeDirectedComments'); },
     'print': function () { window.print(); },

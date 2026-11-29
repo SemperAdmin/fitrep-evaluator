@@ -3,7 +3,8 @@
 // then additional comments. The scaffold only rearranges what the RS entered;
 // it never adds facts or descriptive wording. GunnyBot is the separate AI aid.
 let generatedSectionI = '';
-// Retained only because utils.js resets it; the style picker has been removed.
+// The style of the last Section I build: scaffold, comprehensive, concise or
+// promotion-focused. utils.js resets it and persistence.js saves it.
 let currentGenerationStyle = 'scaffold';
 
 // Bracketed fill-ins the RS completes. The tool cannot know these.
@@ -236,15 +237,42 @@ function renderSectionIStyleCheck() {
     box.appendChild(ul);
 }
 
-function generateSectionIComment() {
+/**
+ * Build Section I text in a style: 'scaffold' (default, bracketed fill-ins) or
+ * a canned writer from js/sectionIGenerators.js ('comprehensive', 'concise',
+ * 'promotion-focused'). Replaces the text box after a confirm when the RS has
+ * edited it.
+ * @param {string} [style] The style.
+ * @returns {void}
+ */
+function generateSectionIComment(style) {
+    const canned = ['comprehensive', 'concise', 'promotion-focused'];
+    const chosen = canned.indexOf(style) !== -1 ? style : 'scaffold';
+    const generators = (typeof window !== 'undefined') ? window.FitrepSectionIGenerators : null;
+    if (chosen !== 'scaffold' && !generators) return;
+    const box = document.getElementById('sectionITextarea');
+    const current = box ? box.value.trim() : '';
+    if (current && current !== String(generatedSectionI || '').trim() &&
+        !confirm('Replace the text in the Section I box with a new one? Your edits will be lost.')) {
+        return;
+    }
     updateAnalysisDisplay(analyzeTraitEvaluations());
     const directed = (typeof getOrderedDirectedComments === 'function')
         ? getOrderedDirectedComments()
         : ((typeof evaluationMeta === 'object' && evaluationMeta && evaluationMeta.directedComments) || '');
-    const comment = buildSectionIScaffold(evaluationResults, directed);
-    document.getElementById('sectionITextarea').value = comment;
+    const comment = chosen === 'scaffold'
+        ? buildSectionIScaffold(evaluationResults, directed)
+        : generators.generate(chosen, evaluationResults, directed);
+    currentGenerationStyle = chosen;
+    box.value = comment;
     generatedSectionI = comment;
     updateSectionIWordCount();
+    // The old GunnyBot answer was for the old text.
+    try { if (window.FitrepAssistantPanel && typeof window.FitrepAssistantPanel.resetField === 'function') window.FitrepAssistantPanel.resetField('sectionI'); } catch (_) { if (typeof logError === 'function') logError(_); }
+}
+
+function regenerateWithStyle(style) {
+    generateSectionIComment(style);
 }
 
 function updateSectionIWordCount() {
@@ -485,6 +513,7 @@ function showSectionIGeneration() {
 
     // Update progress indicator
     document.getElementById('progressText').textContent = 'Section I Comment Generation';
+    try { if (window.FitrepAssistantPanel && typeof window.FitrepAssistantPanel.resetField === 'function') window.FitrepAssistantPanel.resetField('sectionI'); } catch (_) { if (typeof logError === 'function') logError(_); }
 
     // Initialize the analysis
     const analysis = analyzeTraitEvaluations();
