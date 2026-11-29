@@ -58,6 +58,12 @@ test('messages are a system prompt with guardrails, then the user text', () => {
 });
 
 test('presets cover the justification and Section I fields', () => {
+  assert.deepStrictEqual(Panel.PRESETS.start, { targetId: null, tasks: [] });
   assert.deepStrictEqual(Panel.PRESETS.justification, { targetId: 'justificationText', tasks: ['proofread', 'rewrite'] });
   assert.deepStrictEqual(Panel.PRESETS.sectionI, { targetId: 'sectionITextarea', tasks: ['proofread', 'draft'] });
+});
+
+test('start-page setup tells the user to begin in the helper tab', () => {
+  assert.match(Panel.START_SETUP_LEAD, /before you start/);
+  assert.match(Panel.START_SETUP_LEAD, /cannot move/);
 });

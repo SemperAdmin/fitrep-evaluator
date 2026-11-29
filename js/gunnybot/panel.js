@@ -30,6 +30,16 @@
     'Not sent. The Marine identifier from setup is not a synthetic ID such as MARINE_ALPHA_01. ' +
     'Start the evaluation with a synthetic identifier.';
 
+  const START_READY =
+    'Set your key here before you start, or later in either GunnyBot panel. The same key works in the ' +
+    'justification dialog (Proofread, Rewrite) and on the Section I card (Proofread, Draft) for as long as this tab stays open.';
+  const START_SETUP_LEAD =
+    'Using GunnyBot? Set it up before you start. Your evaluation lives only in this tab and cannot move ' +
+    'to the helper tab later, so start the evaluation in the helper tab.';
+  const LATE_SETUP_LEAD =
+    'GunnyBot works only in the helper tab. This evaluation stays in this tab, so using GunnyBot now means ' +
+    'starting over there. Next time, set it up from the start page first.';
+
   const TASK_LABELS = {
     proofread: 'Proofread with GunnyBot',
     rewrite: 'Rewrite with GunnyBot',
@@ -38,9 +48,17 @@
 
   // Where each panel sits, which field Insert writes to, and its tasks.
   const PRESETS = {
+    start: { targetId: null, tasks: [] },
     justification: { targetId: 'justificationText', tasks: ['proofread', 'rewrite'] },
     sectionI: { targetId: 'sectionITextarea', tasks: ['proofread', 'draft'] }
   };
+
+  // Shared by every panel on the page: a key or model set in one panel shows
+  // in the others, so a user who sets GunnyBot up on the start page finds it
+  // ready in the justification dialog and on Section I.
+  const shared = { model: Client.DEFAULT_MODEL, models: [Client.DEFAULT_MODEL] };
+  const listeners = [];
+  function notifyAll() { listeners.forEach(function (f) { f(); }); }
 
   /**
    * Say whether a Marine identifier matches the synthetic pattern.
@@ -182,7 +200,7 @@
   // Setup steps, shown off loopback. Port of ask-portal-setup.tsx from the
   // Semper Admin Portal. The charter bans clipboard writes, so the PowerShell
   // command is selected for the user to copy with Ctrl+C, not copied for them.
-  function buildSetup() {
+  function buildSetup(lead) {
     const script = LocalHost.HOST_SCRIPT_NAME;
     const pre = el('pre', { class: 'assistant-pre', 'aria-label': 'PowerShell command', text: LocalHost.HOST_LAUNCH_COMMAND });
     const advanced = el('details', {}, [
@@ -209,6 +227,7 @@
       el('li', { text: 'A new tab opens at ' + LocalHost.HOST_DEFAULT_ORIGIN + '. Use the app in that tab, and keep the helper window open. Closing the window stops the helper.' })
     ]);
     return el('div', { class: 'assistant-setup' }, [
+      el('p', { class: 'assistant-notice', text: lead }),
       el('p', { text: 'GenAI.mil only answers through a small helper running on your own computer. You set it up once. It needs Python 3.9 or later, and Anaconda counts. Check with your command before you run it.' }),
       steps,
       el('p', { text: 'Your work in this tab is not carried over to the ' + LocalHost.HOST_DEFAULT_ORIGIN + ' tab. If GenAI.mil says your key is locked, open the unlock link it gives and sign in with your CAC.' })
@@ -242,8 +261,18 @@
     stopBtn.hidden = true;
     const taskBtns = [];
 
+    function syncModels() {
+      const have = Array.prototype.map.call(modelSel.options, function (o) { return o.value; });
+      if (have.join(',') !== shared.models.join(',')) {
+        modelSel.textContent = '';
+        shared.models.forEach(function (id) { modelSel.appendChild(el('option', { value: id, text: id })); });
+      }
+      modelSel.value = shared.model;
+    }
+
     function refresh() {
       keyStatus.textContent = Keyring.hasKey() ? 'Key held in memory for this tab.' : 'No key set.';
+      syncModels();
       taskBtns.forEach(function (b) { b.disabled = busy || !Keyring.hasKey(); });
       stopBtn.hidden = !busy;
     }
@@ -298,7 +327,7 @@
       if (keyInput.value.trim() === '') { keyStatus.textContent = 'Enter a key first.'; return; }
       Keyring.setKey(keyInput.value);
       keyInput.value = '';
-      refresh();
+      notifyAll();
     });
     const forgetBtn = button('Forget key', function () {
       Keyring.clearKey();
@@ -306,37 +335,47 @@
       lastOutput = '';
       output.textContent = '';
       insertBtn.hidden = true;
-      refresh();
+      notifyAll();
     });
     const loadBtn = button('Load models', function () {
       if (!Keyring.hasKey()) { status.textContent = 'Enter a key first.'; return; }
       Client.listModels(Keyring.getKey()).then(function (r) {
         if (!r.ok) { status.textContent = r.error; return; }
-        const keep = modelSel.value;
-        modelSel.textContent = '';
         const ids = r.models.indexOf(Client.DEFAULT_MODEL) === -1 ? [Client.DEFAULT_MODEL].concat(r.models) : r.models;
-        ids.forEach(function (id) { modelSel.appendChild(el('option', { value: id, text: id })); });
-        if (ids.indexOf(keep) !== -1) modelSel.value = keep;
+        shared.models = ids;
+        if (ids.indexOf(shared.model) === -1) shared.model = Client.DEFAULT_MODEL;
         status.textContent = 'Loaded ' + r.models.length + ' models.';
+        notifyAll();
       });
     });
 
+    modelSel.addEventListener('change', function () { shared.model = modelSel.value; notifyAll(); });
     preset.tasks.forEach(function (task) {
       taskBtns.push(button(TASK_LABELS[task], function () { run(task); }));
     });
+    listeners.push(refresh);
     refresh();
 
-    return el('div', { class: 'assistant-controls' }, [
+    const common = [
       el('label', { text: 'Your GenAI.mil key (held in memory only, never stored)' }),
       keyInput,
       el('div', { class: 'assistant-row' }, [setKeyBtn, forgetBtn, keyStatus]),
       el('label', { text: 'Model' }),
-      el('div', { class: 'assistant-row' }, [modelSel, loadBtn]),
+      el('div', { class: 'assistant-row' }, [modelSel, loadBtn])
+    ];
+    if (preset.tasks.length === 0) {
+      // Start page: key and model only. The task buttons live with the fields.
+      return el('div', { class: 'assistant-controls' }, common.concat([
+        el('p', { class: 'assistant-status', text: START_READY }),
+        status
+      ]));
+    }
+    return el('div', { class: 'assistant-controls' }, common.concat([
       el('div', { class: 'assistant-row' }, taskBtns.concat([stopBtn])),
       status,
       output,
       insertBtn
-    ]);
+    ]));
   }
 
   /**
@@ -346,10 +385,11 @@
    */
   function buildPanel(preset) {
     const local = LocalHost.isLoopback(window.location.hostname);
+    const isStart = preset.tasks.length === 0;
     return el('details', { class: 'assistant-panel' }, [
-      el('summary', { text: 'GunnyBot (optional, GenAI.mil)' }),
+      el('summary', { text: isStart ? 'GunnyBot (optional): set it up before you start' : 'GunnyBot (optional, GenAI.mil)' }),
       el('p', { class: 'assistant-notice', text: NOTICE }),
-      local ? buildControls(preset) : buildSetup()
+      local ? buildControls(preset) : buildSetup(isStart ? START_SETUP_LEAD : LATE_SETUP_LEAD)
     ]);
   }
 
@@ -371,6 +411,7 @@
     buildMessages: buildMessages,
     mountAll: mountAll,
     PRESETS: PRESETS,
+    START_SETUP_LEAD: START_SETUP_LEAD,
     NOTICE: NOTICE
   };
 
