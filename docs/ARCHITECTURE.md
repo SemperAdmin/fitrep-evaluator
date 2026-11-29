@@ -1,14 +1,18 @@
 # Architecture Overview
 
 This is a **static, client-only** proof-of-concept. There is no backend, no
-database, no authentication, and no persistence. One Reporting Senior drafts one
-FITREP per browser session; everything lives in memory and is gone on reload.
+database and no authentication. One Reporting Senior drafts one FITREP at a
+time. The draft and the settings are kept on this device only, in two
+local-storage keys (`fitrep.draft.v1`, CHARTER-AMENDMENT-002.md, and
+`fitrep.settings.v1`, CHARTER-AMENDMENT-003.md), so a reload does not lose work.
 
 Any prior documentation describing an Express backend, login flow, GitHub
-storage, `localStorage`/`IndexedDB`, or a "unified storage" layer is obsolete —
-that code was deleted. The runtime guards in `js/config.js` actively block
-`fetch` and `Storage.setItem`, so the charter (`PoC-CHARTER.md`) is enforced in
-code, not just on paper.
+storage, IndexedDB, or a "unified storage" layer is obsolete; that code was
+deleted. The runtime guards in `js/config.js` block `fetch` and every storage
+write except the two keys above, so the charter (`PoC-CHARTER.md`, as amended)
+is enforced in code, not just on paper. The one network exception is GunnyBot,
+which calls only the loopback helper and only when the page is served from the
+user's own computer (CHARTER-AMENDMENT-001.md).
 
 ## How it loads
 
@@ -39,30 +43,39 @@ flowchart TD
 All evaluation state is IIFE-scoped inside `js/evaluation.js`
 (`evaluationResults`, `currentTraitIndex`, etc.) and exposed read-only through
 `EvaluationAPI.state`. A few mutable objects (`evaluationResults`,
-`evaluationMeta`, `allTraits`) are shared across modules via `window`. There is
-no save: a `beforeunload` guard warns the user that refreshing discards the
-draft.
+`evaluationMeta`, `allTraits`) are shared across modules via `window`.
+
+`js/persistence.js` (`window.FitrepDraft`) autosaves the evaluation in progress
+to `fitrep.draft.v1` about a second after each change, offers to resume or
+discard it when the page opens, and downloads or loads the same data as a
+`.json` file from the File menu. A `beforeunload` guard in `js/evaluation.js`
+warns before leaving only when an evaluation is in progress and the draft could
+not be saved. The GenAI.mil key is never part of the draft.
 
 ## Flow
 
 ```mermaid
 sequenceDiagram
   participant U as Reporting Senior
-  participant B as Browser (in-memory)
+  participant B as Browser (this device)
 
   U->>B: Acknowledge PoC banner + accept ToS
   U->>B: Enter synthetic identifiers (setup)
-  loop 13 traits (Sections D-H)
+  loop 13 attributes, or 14 when Section H applies (Sections D-H)
     B-->>U: Show B/D/F word pictures for the attribute
     U->>B: Mark does-not-meet / meets / surpasses + write justification
   end
   B-->>U: Review screen
   U->>B: Directed comments, then generate Section I narrative
-  B-->>U: Printable summary (numeric average revealed only here)
+  B-->>U: Summary (raw average shown only here), Export: print, copy, text, keying checklist
 ```
 
 ## What is intentionally absent
 
-Sections A-C, the Reviewing Officer (Section J), MRO acknowledgment (Section K),
-RS profile / relative value, and any HQMC submission path are out of scope by
-design — see `PoC-CHARTER.md`.
+Sections A-C, MRO acknowledgment (Section J), the Reviewing Officer's evaluation
+(Section K), RS profile / relative value, and any HQMC submission path are out
+of scope by design; see `PoC-CHARTER.md`. The tool records nothing for Section K.
+GunnyBot's optional "RO: draft Section K" dialog is the one exception: it drafts
+advisory text from notes the Reviewing Officer types into the dialog, the notes
+are not stored, and nothing is written into the evaluation, the draft or the
+export.
