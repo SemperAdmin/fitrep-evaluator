@@ -357,7 +357,7 @@ function resetEvaluation() {
         selectedDirectedComments = [];
         directedCommentsData = {};
         generatedSectionI = '';
-        currentGenerationStyle = 'comprehensive';
+        currentGenerationStyle = 'scaffold';
 
         location.reload();
     }
