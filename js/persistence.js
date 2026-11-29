@@ -7,6 +7,10 @@
  * of the draft. A loaded file is untrusted data: it is size-checked, parsed,
  * validated field by field, rebuilt into fresh objects, and shown only as text.
  *
+ * The actions live in the header File menu (js/headerMenus.js), which calls
+ * the API below. The only page element this file draws is the one-line resume
+ * strip on the main page, shown when a saved draft is waiting.
+ *
  * Loaded after the evaluation scripts. Public surface: window.FitrepDraft.
  */
 (function (global) {
@@ -30,6 +34,7 @@
     var lastBody = null;
     var pending = null; // a stored draft offered on the main page, not yet resumed or discarded
     var storageNote = '';
+    var notedStorage = ''; // the storage problem already shown, so it is not repeated
     // After the user clears the draft, autosave stays off until they next edit something.
     var suspended = false;
 
@@ -332,7 +337,7 @@
         if (pending) return false; // do not overwrite a stored draft the user has not resolved
         if (!started()) return false;
         var s = store();
-        if (!s) { storageNote = 'This browser is blocking local storage. Use "Download my work (.json)" to keep your work.'; refreshUI(); return false; }
+        if (!s) { storageNote = 'This browser is blocking local storage. Use File, Download my work (.json), to keep your work.'; refreshUI(); return false; }
         try {
             var body = JSON.stringify(buildSnapshot(false));
             if (body === lastBody && readStored() !== null) return true;
@@ -341,7 +346,7 @@
             if (storageNote) { storageNote = ''; refreshUI(); }
             return true;
         } catch (e) {
-            storageNote = 'Could not save on this device (storage full or blocked). Use "Download my work (.json)".';
+            storageNote = 'Could not save on this device (storage full or blocked). Use File, Download my work (.json).';
             report(e);
             refreshUI();
             return false;
@@ -486,6 +491,7 @@
                 call('renderSectionIStyleCheck');
                 break;
             case 'summary':
+                call('hideAllCards'); // a draft loaded on the main page must not leave that card showing
                 if (typeof global.evaluationShowSummary === 'function') global.evaluationShowSummary();
                 else call('showSummaryStep');
                 break;
@@ -493,6 +499,7 @@
                 call('showSetupCard');
         }
         try { if (typeof updateNavigationState === 'function') updateNavigationState(st.step); } catch (e) { report(e); } // eslint-disable-line no-undef
+        try { global.document.dispatchEvent(new global.CustomEvent('fitrep:state')); } catch (e) { report(e); }
         try { if (typeof global.scrollTo === 'function') global.scrollTo({ top: 0, behavior: 'auto' }); } catch (_) { /* no layout in tests */ }
     }
 
@@ -515,11 +522,10 @@
         return 'fitrep-draft-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
     }
 
+    // Short messages go to the page's toast (js/utils.js); silent without one.
     function say(text, bad) {
-        var nodes = global.document ? global.document.querySelectorAll('[data-draft-status]') : [];
-        for (var i = 0; i < nodes.length; i++) {
-            nodes[i].textContent = text;
-            nodes[i].style.color = bad ? '#b71c1c' : '';
+        if (typeof global.showToast === 'function') {
+            try { global.showToast(text, bad ? 'error' : 'success'); } catch (e) { report(e); }
         }
     }
 
@@ -583,6 +589,22 @@
         reader.readAsText(file);
     }
 
+    /**
+     * Open the browser's file chooser and load the chosen draft file.
+     * @returns {void}
+     */
+    function pickFile() {
+        if (!global.document) return;
+        var input = global.document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,application/json';
+        input.setAttribute('aria-label', 'Load a saved FITREP draft file');
+        input.style.display = 'none';
+        input.addEventListener('change', function () { onFile(input); input.remove(); });
+        global.document.body.appendChild(input);
+        input.click();
+    }
+
     function resume() {
         if (!pending) return;
         var st = pending;
@@ -595,6 +617,10 @@
         say('Resumed your saved evaluation.');
     }
 
+    /**
+     * Delete the saved draft from this device, after asking.
+     * @returns {void}
+     */
     function discard() {
         if (!global.confirm('Delete the saved draft from this device? This cannot be undone.')) return;
         clear();
@@ -610,66 +636,35 @@
         return e;
     }
 
-    function button(label, handler, attrs) {
-        var b = el('button', Object.assign({ type: 'button', 'class': 'btn btn-export' }, attrs || {}), label);
-        b.addEventListener('click', handler);
-        return b;
-    }
-
-    function buildTools(host) {
-        var home = host.getAttribute('data-draft-tools') === 'home';
+    // The one-line strip: "Resume saved evaluation (saved <time>) . Resume . Discard".
+    function buildStrip(host) {
         host.textContent = '';
-        host.setAttribute('class', 'draft-tools');
-        host.style.margin = '16px 0';
-        host.style.textAlign = 'left';
-
-        if (home) {
-            var banner = el('div', { 'class': 'draft-banner', role: 'status', 'data-draft-banner': '' });
-            banner.hidden = true;
-            banner.style.cssText = 'border:1px solid #1e3c72;border-radius:6px;padding:10px 12px;margin-bottom:10px;';
-            var msg = el('span', { 'data-draft-banner-text': '' });
-            banner.appendChild(msg);
-            banner.appendChild(el('br'));
-            var rb = button('Resume', resume, { 'data-draft-resume': '' });
-            rb.style.marginTop = '8px';
-            var db = button('Discard', discard, { 'data-draft-discard': '' });
-            db.style.cssText = 'margin-top:8px;margin-left:8px;';
-            banner.appendChild(rb);
-            banner.appendChild(db);
-            host.appendChild(banner);
-        }
-
-        var row = el('div', { 'class': 'button-row' });
-        row.appendChild(button('Download my work (.json)', download));
-        var file = el('input', { type: 'file', accept: '.json,application/json', hidden: '', 'aria-label': 'Load a saved FITREP draft file' });
-        file.addEventListener('change', function () { onFile(file); });
-        row.appendChild(button('Load from file', function () { file.click(); }));
-        row.appendChild(file);
-        var cl = button('Clear saved draft', function () {
-            if (!readStored() && !pending) { say('There is no saved draft on this device.'); return; }
-            discard();
-        }, { 'data-draft-clear': '' });
-        row.appendChild(cl);
-        host.appendChild(row);
-
-        host.appendChild(el('p', { 'data-draft-status': '', role: 'status', 'aria-live': 'polite', style: 'font-size:13px;margin:8px 0 0 0;' }));
-        host.appendChild(el('p', { style: 'font-size:12px;color:#666;margin:6px 0 0 0;' },
-            'Your work is saved on this device only, in this browser. Nothing is sent anywhere. Synthetic data only.'));
+        host.hidden = true;
+        var msg = el('span', { 'data-resume-text': '' });
+        var rb = el('button', { type: 'button', 'class': 'resume-strip__btn', 'data-draft-resume': '' }, 'Resume');
+        rb.addEventListener('click', resume);
+        var db = el('button', { type: 'button', 'class': 'resume-strip__btn', 'data-draft-discard': '' }, 'Discard');
+        db.addEventListener('click', discard);
+        host.appendChild(msg);
+        host.appendChild(el('span', { 'aria-hidden': 'true' }, ' · '));
+        host.appendChild(rb);
+        host.appendChild(el('span', { 'aria-hidden': 'true' }, ' · '));
+        host.appendChild(db);
     }
 
     function refreshUI() {
         if (!global.document) return;
-        var banners = global.document.querySelectorAll('[data-draft-banner]');
-        for (var i = 0; i < banners.length; i++) {
-            var b = banners[i];
+        var strips = global.document.querySelectorAll('[data-resume-strip]');
+        for (var i = 0; i < strips.length; i++) {
+            var b = strips[i];
             b.hidden = !pending;
-            var t = b.querySelector('[data-draft-banner-text]');
+            var t = b.querySelector('[data-resume-text]');
             if (pending && t) {
-                var when = new Date(pending.savedAt);
-                t.textContent = 'Resume your saved evaluation (saved ' + when.toLocaleString() + '). Autosave is paused until you resume or discard it.';
+                t.textContent = 'Resume saved evaluation (saved ' + new Date(pending.savedAt).toLocaleString() + ')';
             }
         }
-        if (storageNote) say(storageNote, true);
+        if (storageNote && storageNote !== notedStorage) { notedStorage = storageNote; say(storageNote, true); }
+        if (!storageNote) notedStorage = '';
     }
 
     function wireAutosave() {
@@ -695,8 +690,8 @@
     }
 
     function init() {
-        var hosts = global.document.querySelectorAll('[data-draft-tools]');
-        for (var i = 0; i < hosts.length; i++) buildTools(hosts[i]);
+        var hosts = global.document.querySelectorAll('[data-resume-strip]');
+        for (var i = 0; i < hosts.length; i++) buildStrip(hosts[i]);
         var stored = readStored();
         if (stored !== null) {
             var res = parse(stored);
@@ -725,6 +720,10 @@
         flush: flush,
         clear: clear,
         fileName: fileName,
+        download: download,
+        pickFile: pickFile,
+        resume: resume,
+        discard: discard,
         hasPending: function () { return !!pending; }
     };
 

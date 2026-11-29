@@ -205,7 +205,11 @@ function startEvaluation() {
     const fromDate = document.getElementById('fromDateInput').value;
     const toDate = document.getElementById('toDateInput').value;
     const selection = document.getElementById('reportingSeniorSelect').value;
-    const evaluatorName = document.getElementById('evaluatorNameInput').value.trim();
+    // The visible Reporting Senior field is evaluatorCombinedInput ("rank name"); the
+    // hidden evaluatorNameInput only carries a restored draft's value.
+    const combinedEl = document.getElementById('evaluatorCombinedInput');
+    const evaluatorName = document.getElementById('evaluatorNameInput').value.trim()
+        || (combinedEl ? combinedEl.value.trim() : '');
     const marineRank = document.getElementById('marineRankSelect') ? document.getElementById('marineRankSelect').value : '';
     // New: capture occasion type selected in setup
     const occasionType = document.getElementById('evaluationOccasionSetup') 

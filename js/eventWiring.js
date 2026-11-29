@@ -28,7 +28,6 @@
   var CLICK_ACTIONS = {
     'open-help': function () { callGlobal('openHelpModal'); },
     'close-help': function () { callGlobal('closeHelpModal'); },
-    'toggle-theme': function () { callGlobal('toggleTheme'); },
     'start-evaluation': function () { callGlobal('startEvaluation'); },
     'proceed-directed-comments': function () { callGlobal('proceedToDirectedComments'); },
     'generate-section-i': function () { callGlobal('generateSectionIComment'); },

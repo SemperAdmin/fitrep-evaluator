@@ -21,20 +21,20 @@ Open the live site in a current browser. No account or CAC is needed. Acknowledg
 
 Use synthetic data only. Do not enter real names, EDIPIs, email addresses, ranks tied to identifiable people, real dates of rank, real evaluation periods or real performance text. This tool does not produce official Fitness Reports, and its output is not to be submitted up the chain of command.
 
-Your work in progress is saved on this device, in this browser's local storage, as you go, so a reload or a closed tab does not lose it. When you return, the first page offers to resume it or discard it. You can also download your work as a `.json` file and load it back later, and clear the saved draft at any time. Nothing is sent anywhere. The GenAI.mil key is never saved. The terms are in [CHARTER-AMENDMENT-002.md](CHARTER-AMENDMENT-002.md).
+The header holds the actions: **File** (resume, load from file, download your work as a `.json`, start over), **GunnyBot**, **Export** (print, copy, download text, keying checklist), **Help**, and a **Settings** button (profile defaults, dark mode, GunnyBot setup). Your work in progress is saved on this device, in this browser's local storage, as you go, so a reload or a closed tab does not lose it. When you return, the first page offers to resume it or discard it. Nothing is sent anywhere. The GenAI.mil key is never saved. The terms are in [CHARTER-AMENDMENT-002.md](CHARTER-AMENDMENT-002.md). Settings can also remember a default Reporting Senior (to pre-fill the setup card) and light or dark mode, in one more key, as described in [CHARTER-AMENDMENT-003.md](CHARTER-AMENDMENT-003.md); "Clear my saved settings" removes it.
 
 ## GunnyBot (optional assistant)
 
-GenAI.mil refuses calls made straight from a browser, so GunnyBot works only from a local helper, `host-python/fitrep_host.py`. It serves this app on `http://127.0.0.1:8768` and forwards two calls to `https://api.genai.mil`. The panel on the cloud.gov copy shows the setup steps: download `downloads/fitrep_host.py` and `downloads/start_fitrep_host.bat`, double-click the starter, and use the app in the tab it opens. See [host-python/README.md](host-python/README.md).
+GenAI.mil refuses calls made straight from a browser, so GunnyBot works only from a local helper, `host-python/fitrep_host.py`. It serves this app on `http://127.0.0.1:8768` and forwards two calls to `https://api.genai.mil`. Settings > GunnyBot on the cloud.gov copy shows the setup steps: download `downloads/fitrep_host.py` and `downloads/start_fitrep_host.bat`, double-click the starter, and use the app in the tab it opens. See [host-python/README.md](host-python/README.md).
 
 Rules: synthetic data only, as the disclaimers say. The Marine name and evaluator name are never sent. Every text is screened for SSN and EDIPI shapes first, as in SemperScribe, and you confirm before such text is sent. Your key stays in memory, is never stored, and is forgotten on reload. The answer is shown as plain text, and goes into a field only when you click Insert. The terms are in [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md).
 
 ## Privacy and security
 
 - Nothing you enter leaves the browser. The app makes no network requests; its configuration (`js/config.js`) disables them outright. The one exception is GunnyBot, the optional assistant below, which works only when the page is served from your own computer (see [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md)). On the cloud.gov and GitHub Pages copies nothing talks to any network.
-- The browser stores one thing: the draft of your evaluation, under the single local-storage key `fitrep.draft.v1` (see [CHARTER-AMENDMENT-002.md](CHARTER-AMENDMENT-002.md)). It stays on your device and you can clear it in the app. No other local or session storage, IndexedDB or cookies are used. Even the theme choice is not remembered.
+- The browser stores two things, each under its own local-storage key: the draft of your evaluation, `fitrep.draft.v1` (see [CHARTER-AMENDMENT-002.md](CHARTER-AMENDMENT-002.md)), and your settings, `fitrep.settings.v1`, which hold only a default Reporting Senior name and rank and light or dark mode (see [CHARTER-AMENDMENT-003.md](CHARTER-AMENDMENT-003.md)). Both stay on your device and you can clear them in the app. No other local or session storage, IndexedDB or cookies are used.
 - The Content Security Policy in `index.html` is `default-src 'self'; object-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'`, so the page loads nothing from other sites and cannot connect elsewhere.
-- One link leaves the app, and only if you select it: **Feedback** opens an external form in a new tab that needs a .mil network. No data is sent from the app to it.
+- Two links leave the app, and only if you select them: **Help > Marking philosophy video** (MCELE) and **Help > Feedback** each open an external page in a new tab (both need a .mil network). **Feedback** opens an external form in a new tab that needs a .mil network. No data is sent from the app to it.
 - The hosting platforms (cloud.gov and GitHub Pages) keep standard web server access logs, such as IP address, time, requested page and browser type, for operations and security. Semper Admin does not add tracking of its own.
 
 See the [Privacy Policy](PRIVACY_POLICY.md), [Terms of Service](TERMS_OF_SERVICE.md), [As-Is Disclaimer](AS_IS_DISCLAIMER.md) and [Security](SECURITY.md).
@@ -67,7 +67,7 @@ python -I -m unittest discover -s host-python -p "test_*.py"   # the local helpe
 
 ## Feedback and support
 
-[Open an issue](https://github.com/SemperAdmin/fitrep-evaluator/issues), or use **Feedback** in the app from a .mil network. Do not post real personnel data in an issue. Report security problems as described in [SECURITY.md](SECURITY.md).
+[Open an issue](https://github.com/SemperAdmin/fitrep-evaluator/issues), or use **Help > Feedback** in the app from a .mil network. Do not post real personnel data in an issue. Report security problems as described in [SECURITY.md](SECURITY.md).
 
 ## License and disclaimer
 

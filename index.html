@@ -25,6 +25,8 @@
     <link rel="stylesheet" href="css/legal-hub.css">
     <!-- Optional GenAI.mil assistant panel (CHARTER-AMENDMENT-001.md) -->
     <link rel="stylesheet" href="css/assistant-panel.css">
+    <!-- Header menus, dialogs and Settings (dropdown pattern from SemperScribe) -->
+    <link rel="stylesheet" href="css/header-menus.css">
     <!-- Explicit favicon to avoid default /favicon.ico 404 -->
     <link rel="icon" type="image/svg+xml" href="assets/images/app-icon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="assets/images/app-icon.png">
@@ -32,6 +34,8 @@
     <script src="js/logError.js"></script>
     <!-- PoC config loads first to install network and storage guards -->
     <script src="js/config.js"></script>
+    <!-- Saved settings (CHARTER-AMENDMENT-003.md): default Reporting Senior and theme. Applies the saved theme. -->
+    <script src="js/settings.js"></script>
     <!-- PoC banner script gates user interaction behind a forced acknowledgment -->
     <script src="js/pocBanner.js"></script>
     <!-- Legal consent management - clickwrap ToS, legal hub, document viewers -->
@@ -54,35 +58,8 @@
                 </div>
             </div>
 
-            <!-- Info row -->
-            <div class="header-info">
-                <button type="button" class="header-link header-link--button" id="helpButton" data-action="open-help" title="How this tool works" aria-label="Open Help: How This Tool Works" aria-controls="helpModal" aria-expanded="false">
-                    <svg class="link-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <circle cx="12" cy="12" r="10"/>
-                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                        <line x1="12" y1="17" x2="12.01" y2="17"/>
-                    </svg>
-                    <span>How It Works</span>
-                </button>
-                <span class="header-divider" aria-hidden="true">&middot;</span>
-                <a href="https://www.mcele.usmc.mil/mvs/watchVideo.aspx?Id=62633B22C893" target="_blank" rel="noopener" class="header-link" title="Watch the marking philosophy video on MCELE">
-                    <svg class="link-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <polygon points="6 4 20 12 6 20 6 4" fill="currentColor"></polygon>
-                    </svg>
-                    <span>Marking Philosophy Video</span>
-                </a>
-                <span class="header-divider" aria-hidden="true">&middot;</span>
-                <button type="button" class="theme-toggle" id="themeToggle" data-action="toggle-theme" aria-label="Switch to dark mode">
-                    <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                    </svg>
-                    <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <circle cx="12" cy="12" r="4"></circle>
-                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
-                    </svg>
-                    <span class="theme-label">Dark</span>
-                </button>
-            </div>
+            <!-- Header menus: File, GunnyBot, Export, Help and the Settings button. Built by js/headerMenus.js. -->
+            <nav class="header-menus" id="headerMenus" aria-label="Tools"></nav>
 
             <!-- Navigation row - only shown during evaluation -->
             <div class="header-nav" hidden>
@@ -118,7 +95,6 @@
             <div class="form-group">
                 <label class="form-label" for="marineNameInput">Marine Name:</label>
                 <input type="text" class="form-input" id="marineNameInput" placeholder="Marine name" required aria-required="true" autocomplete="off" spellcheck="false">
-                <p style="font-size: 12px; color: #b71c1c; margin: 6px 0 0 0;"><strong>Synthetic data only:</strong> This is a methodology aid, not a system of record. Do not enter real Marine names or personal data.</p>
             </div>
             
             <!-- New: Marine Rank dropdown -->
@@ -399,20 +375,8 @@
             <div class="adverse-notice" id="adverseNoticeSummary" role="alert" hidden></div>
             <div class="keying-checklist" id="keyingChecklist"></div>
             <div class="summary-grid" id="summaryGrid"></div>
-            <!-- Optional assistant. Advisory consistency check, and an optional RO helper. See CHARTER-AMENDMENT-001.md. -->
-            <div data-assistant-panel="review"></div>
-            <div data-assistant-panel="reviewingOfficer"></div>
-            <div class="export-section">
-                <div class="button-row">
-                    <button class="btn btn-export" data-action="print">Print Summary</button>
-                    <button class="btn btn-export" data-action="export-copy">Copy to Clipboard</button>
-                    <button class="btn btn-export" data-action="export-download">Download (.txt)</button>
-                    <!-- PoC: View RS Dashboard removed. No persistence is allowed in PoC mode. -->
-                    <button class="btn btn-export" id="startOverBtn" data-action="reset-evaluation">Start Over</button>
-                </div>
-                <!-- Save and resume (CHARTER-AMENDMENT-002.md). Filled by js/persistence.js. -->
-                <div data-draft-tools="summary"></div>
-            </div>
+            <!-- Print, copy, download, save and start over live in the header menus (File, Export, GunnyBot). -->
+            <p class="export-section export-hint">Use Export &#9662; to print, copy or download.</p>
         </div>
     </div>
 
@@ -501,12 +465,9 @@
         </div>
     </div>
 
-    <!-- Feedback: static link to DoD MS Forms. Opens in a new tab. No in-app transmission path. -->
-    <a href="https://forms.osi.apps.mil/r/k5QWzJDL9P" target="_blank" rel="noopener noreferrer" class="feedback-floating-btn" aria-label="Submit feedback (opens in a new tab)">Feedback</a>
-
     <!-- PoC Footer: one compact line. The full warning opens under Details.
          legalConsent.js appends the Legal links to .poc-footer__content, on the
-         same line. Feedback lives in the floating button above. -->
+         same line. Feedback is a link in the header Help menu. -->
     <footer class="poc-footer disclaimer-footer" role="contentinfo">
         <div class="poc-footer__content">
             <details class="poc-footer__details">
@@ -584,27 +545,17 @@
     <!-- Mode Selection Card: PoC supports single methodology walkthrough only. -->
     <div class="profile-card active" id="modeSelectionCard">
         <div class="profile-title">FITREP Methodology Aid</div>
-        <p class="profile-description">This tool demonstrates the left-to-right marking methodology against synthetic Marines only.</p>
+        <p class="profile-description">Practice the left-to-right marking method on a synthetic Marine.</p>
 
         <div class="mode-options">
             <button class="mode-option-btn" data-action="start-standalone">
                 <div class="mode-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
-                <div class="mode-title">Begin Methodology Walkthrough</div>
-                <div class="mode-description">Run a single evaluation. Use synthetic data only. Your work is saved on this device only, and you can clear it.</div>
+                <div class="mode-title">Begin</div>
             </button>
         </div>
 
-        <!-- Save and resume (CHARTER-AMENDMENT-002.md): resume banner, download, load from file, clear. Filled by js/persistence.js. -->
-        <div data-draft-tools="home"></div>
-
-        <!-- GunnyBot: set it up here, before starting. The evaluation lives only in this tab. See CHARTER-AMENDMENT-001.md. -->
-        <div data-assistant-panel="start" style="margin-top: 20px; text-align: left;"></div>
-
-        <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
-            <p style="font-size: 13px; color: #b71c1c;">
-                <strong>Synthetic data only:</strong> Do not enter real Marine names, EDIPIs, ranks tied to individuals, or narrative text.
-            </p>
-        </div>
+        <!-- Shown only when a saved draft is waiting (CHARTER-AMENDMENT-002.md). Filled by js/persistence.js. -->
+        <div class="resume-strip" data-resume-strip role="status" hidden></div>
 
         <!-- PoC: What's New changelog removed. Prior entries referenced Supabase accounts, persistence, login - all disallowed under Phase 1. -->
     </div>
@@ -639,7 +590,9 @@
     <script src="js/navigation.js"></script>
     <script src="js/evaluation.js"></script>
     <script src="js/app.js"></script>
-    <!-- Optional GenAI.mil assistant. Inert off loopback except for setup steps. See CHARTER-AMENDMENT-001.md. -->
+    <!-- Header menus, dialogs and Settings. Must load before the GunnyBot panel, which builds on them. -->
+    <script src="js/headerMenus.js"></script>
+    <!-- Optional GenAI.mil assistant. Works only from the local helper; Settings holds the setup steps. See CHARTER-AMENDMENT-001.md. -->
     <script src="js/gunnybot/keyring.js"></script>
     <script src="js/gunnybot/localHost.js"></script>
     <script src="js/gunnybot/securityScan.js"></script>
