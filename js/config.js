@@ -19,16 +19,7 @@
   const APP_CONFIG = {
     appName: 'FITREP Evaluator (PoC)',
     appVersion: '3.1.0-poc',
-    posture: 'proof-of-concept',
-    sessionTimeoutMs: 30 * 60 * 1000
-  };
-
-  // Input policy - synthetic fixture only
-  const INPUT_POLICY = {
-    syntheticOnly: true,
-    fixtureSource: 'js/syntheticFixture.js',
-    realDataPermitted: false,
-    bannerAcknowledgmentRequired: true
+    posture: 'proof-of-concept'
   };
 
   // Network policy - hard prohibition on external calls. The one exception
@@ -54,66 +45,87 @@
     inMemoryOnly: true
   };
 
-  // Trait grade definitions used by the methodology engine. These are policy
-  // text drawn from publicly published FITREP guidance, not personnel data.
-  const VALIDATION = {
-    syntheticIdPattern: /^MARINE_[A-Z]+_\d{2}$/,
-    periodPattern: /^\d{4}-Q[1-4]$/
-  };
-
   // True when the page itself is served from this computer.
   function isLoopbackHost(hostname) {
     return hostname === 'localhost' || hostname === '127.0.0.1' ||
       hostname === '[::1]' || hostname === '::1';
   }
 
-  // True only for a loopback page calling an allowed path with its method, on
-  // its own origin. Anything unparseable is refused.
-  function isAllowedHelperCall(input, init) {
+  // Returns the normalized call {target, method} when a loopback page calls an
+  // allowed path with its method, on its own origin; otherwise null. Anything
+  // unparseable is refused. The URL is read from the input exactly once and
+  // the caller must fetch that same string, so a hostile object whose url
+  // getter or toString() changes between calls cannot pass the check and then
+  // reach a different URL. A real Request is immutable, so it is passed as is.
+  function normalizeHelperCall(input, init) {
     try {
       const loc = window.location;
-      if (!loc || !isLoopbackHost(loc.hostname)) return false;
+      if (!loc || !isLoopbackHost(loc.hostname)) return null;
       let urlStr;
       let method = 'GET';
+      let isRequest = false;
       if (typeof input === 'string') urlStr = input;
       else if (input instanceof URL) urlStr = input.href;
-      else if (input && typeof input.url === 'string') {
+      else if (typeof Request !== 'undefined' && input instanceof Request) {
+        isRequest = true;
         urlStr = input.url;
-        if (typeof input.method === 'string') method = input.method;
-      } else return false;
+        method = input.method;
+      } else if (input && typeof input === 'object') {
+        urlStr = input.url; // one read only
+        const m = input.method;
+        if (typeof m === 'string') method = m;
+      } else return null;
+      if (typeof urlStr !== 'string') return null;
       if (init && typeof init.method === 'string') method = init.method;
       method = method.toUpperCase();
       const target = new URL(urlStr, loc.href);
-      if (target.origin !== loc.origin || target.search !== '' || target.hash !== '') return false;
-      return NETWORK_POLICY.loopbackHelperCalls.some(function (c) {
+      if (target.origin !== loc.origin || target.search !== '' || target.hash !== '') return null;
+      const ok = NETWORK_POLICY.loopbackHelperCalls.some(function (c) {
         return c.method === method && c.path === target.pathname;
       });
+      if (!ok) return null;
+      return { fetchInput: isRequest ? input : target.href, method: method, pathname: target.pathname };
     } catch (e) {
-      return false;
+      return null;
+    }
+  }
+
+  // Method and pathname of a blocked call, for the console. Never throws.
+  function safeDescribe(input, init) {
+    try {
+      let u = typeof input === 'string' ? input : (input instanceof URL ? input.href : input && input.url);
+      let m = (init && init.method) || (input && input.method) || 'GET';
+      return String(m).toUpperCase() + ' ' + new URL(String(u), window.location.href).pathname;
+    } catch (e) {
+      return '(unparseable request)';
     }
   }
 
   // Expose to the rest of the application
   if (typeof window !== 'undefined') {
     window.APP_CONFIG = Object.freeze(APP_CONFIG);
-    window.INPUT_POLICY = Object.freeze(INPUT_POLICY);
     window.NETWORK_POLICY = Object.freeze(NETWORK_POLICY);
     window.PERSISTENCE_POLICY = Object.freeze(PERSISTENCE_POLICY);
-    window.VALIDATION = Object.freeze(VALIDATION);
 
     // Defensive guard - if any module attempts to call fetch, log and block.
     // Only the two loopback helper calls above pass through.
     if (window.fetch && !window.__POC_FETCH_BLOCKED__) {
       const originalFetch = window.fetch.bind(window);
       window.fetch = function blockedFetch(input, init) {
-        if (isAllowedHelperCall(input, init)) return originalFetch(input, init);
-        console.error('[poc-guard] fetch() call blocked. PoC mode prohibits external network I/O. Arguments:', arguments);
+        const call = normalizeHelperCall(input, init);
+        if (call) return originalFetch(call.fetchInput, init);
+        // Log only the method and path: never arguments, headers or bodies.
+        console.error('[poc-guard] fetch() call blocked. PoC mode prohibits external network I/O.', safeDescribe(input, init));
         throw new Error('Network I/O is prohibited in PoC mode. See PoC-CHARTER.md paragraph 4.');
       };
       window.__POC_FETCH_BLOCKED__ = true;
     }
 
-    // Defensive guard - block localStorage writes
+    // Defensive guard - block localStorage writes. This is a tripwire, not a
+    // security boundary: it catches accidental use by this app's own code, but
+    // code that captured Storage.prototype first, or any other script on the
+    // page, can bypass it. A later change will intentionally allow a single
+    // localStorage key for save/resume.
     try {
       const origSetItem = Storage.prototype.setItem;
       Storage.prototype.setItem = function pocBlockedSetItem(key, value) {

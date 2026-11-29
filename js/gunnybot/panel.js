@@ -5,7 +5,7 @@
  *
  * Off loopback the panel shows how to set up the local helper and does
  * nothing else. On loopback it holds the user's key in memory only, screens
- * every outbound text, requires a synthetic Marine ID, shows the answer as
+ * every outbound text, shows the answer as
  * plain text, and puts it in the field only when the user clicks Insert.
  *
  * No storage, no clipboard writes (charter 4.c and 4.e), no innerHTML.

@@ -37,9 +37,12 @@ test('the helper site URL and CSP match the app', () => {
   assert.ok(py.includes('SITE_URL = "https://fitrep-evaluator.app.cloud.gov"'));
   const meta = /Content-Security-Policy" content="([^"]+)"/.exec(read('index.html').toString('utf8'));
   assert.ok(meta, 'index.html CSP not found');
-  const header = /CONTENT_SECURITY_POLICY = \(\s*"([^"]*)"\s*"([^"]*)"\s*\)/.exec(py);
+  const header = /CONTENT_SECURITY_POLICY = \(([^)]*)\)/.exec(py);
   assert.ok(header, 'helper CSP not found');
-  assert.strictEqual(header[1] + header[2], meta[1] + "; connect-src 'self'");
+  const csp = [...header[1].matchAll(/"([^"]*)"/g)].map((m) => m[1]).join('');
+  // meta CSP + connect-src; frame-ancestors is header-only (ignored in meta).
+  assert.strictEqual(csp, meta[1] + "; connect-src 'self'; frame-ancestors 'none'");
+  assert.ok(meta[1].includes("form-action 'self'"));
 });
 
 test('start_fitrep_host.bat is CRLF throughout, ASCII only, and names port 8768', () => {
