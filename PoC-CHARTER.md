@@ -67,6 +67,8 @@ c. No external persistence. The artifact contains no fetch, XMLHttpRequest, WebS
    Amended by CHARTER-AMENDMENT-001.md: two same-origin helper calls are permitted, from a loopback page only.
    Amended by CHARTER-AMENDMENT-002.md: one localStorage key (`fitrep.draft.v1`) is permitted for save and resume on this device.
 
+   Amended by CHARTER-AMENDMENT-003.md: one more localStorage key (`fitrep.settings.v1`) is permitted for the user's default Reporting Senior and light or dark mode. Exactly these two keys, nothing else.
+
 d. No account creation, login, or password handling. The profile element is removed in its entirety.
 
 e. No data export. PDF export, CSV export, voice input transcription to third parties, and clipboard write operations are removed.

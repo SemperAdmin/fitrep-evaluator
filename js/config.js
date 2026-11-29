@@ -14,6 +14,10 @@
  * AMENDED under CHARTER-AMENDMENT-002.md: the storage guard lets through
  * exactly one localStorage key, 'fitrep.draft.v1', for save and resume on
  * this device. Every other key and sessionStorage stay blocked.
+ *
+ * AMENDED under CHARTER-AMENDMENT-003.md: one more localStorage key,
+ * 'fitrep.settings.v1', holds the user's defaults and theme (Reporting Senior
+ * name and rank, light or dark). Exactly these two keys pass; nothing else.
  */
 (function () {
   'use strict';
@@ -39,25 +43,30 @@
     ])
   };
 
-  // Persistence policy - CHARTER-AMENDMENT-002.md permits exactly one
-  // localStorage key (the in-progress draft). Nothing else is stored.
+  // Persistence policy - CHARTER-AMENDMENT-002.md permits the in-progress
+  // draft key and CHARTER-AMENDMENT-003.md the settings key. Exactly these two
+  // localStorage keys, nothing else is stored.
   const DRAFT_STORAGE_KEY = 'fitrep.draft.v1';
+  const SETTINGS_STORAGE_KEY = 'fitrep.settings.v1';
   const PERSISTENCE_POLICY = {
     localStorage: false,
-    localStorageAllowedKeys: Object.freeze([DRAFT_STORAGE_KEY]),
+    localStorageAllowedKeys: Object.freeze([DRAFT_STORAGE_KEY, SETTINGS_STORAGE_KEY]),
     sessionStorage: false,
     indexedDB: false,
     cookies: false,
     inMemoryOnly: false
   };
 
-  // True only for the one permitted key on localStorage itself (not
-  // sessionStorage, not another Storage object).
-  function isDraftWrite(storage, key) {
+  // Returns the permitted key (a constant above) when the call targets one of
+  // the two permitted keys on localStorage itself (not sessionStorage, not
+  // another Storage object); otherwise null. The key is read once.
+  function permittedKey(storage, key) {
     try {
-      return String(key) === DRAFT_STORAGE_KEY && storage === window.localStorage;
+      const k = String(key);
+      if (storage !== window.localStorage) return null;
+      return PERSISTENCE_POLICY.localStorageAllowedKeys.indexOf(k) === -1 ? null : k;
     } catch (e) {
-      return false;
+      return null;
     }
   }
 
@@ -137,8 +146,9 @@
       window.__POC_FETCH_BLOCKED__ = true;
     }
 
-    // Defensive guard - block storage writes and removals except the one
-    // draft key on localStorage (CHARTER-AMENDMENT-002.md). This is a
+    // Defensive guard - block storage writes and removals except the two
+    // permitted keys on localStorage (CHARTER-AMENDMENT-002.md and -003.md).
+    // Allowing a third key needs a new amendment. This is a
     // tripwire, not a security boundary: it catches accidental use by this
     // app's own code, but code that captured Storage.prototype first, or any
     // other script on the page, can bypass it.
@@ -146,12 +156,14 @@
       const origSetItem = Storage.prototype.setItem;
       const origRemoveItem = Storage.prototype.removeItem;
       Storage.prototype.setItem = function pocGuardedSetItem(key, value) {
-        if (isDraftWrite(this, key)) return origSetItem.call(this, DRAFT_STORAGE_KEY, value);
+        const ok = permittedKey(this, key);
+        if (ok) return origSetItem.call(this, ok, value);
         console.error('[poc-guard] Storage.setItem blocked. Key:', String(key));
         throw new Error('Persistent storage is prohibited in PoC mode. See PoC-CHARTER.md paragraph 4.');
       };
       Storage.prototype.removeItem = function pocGuardedRemoveItem(key) {
-        if (isDraftWrite(this, key)) return origRemoveItem.call(this, DRAFT_STORAGE_KEY);
+        const ok = permittedKey(this, key);
+        if (ok) return origRemoveItem.call(this, ok);
         console.error('[poc-guard] Storage.removeItem blocked. Key:', String(key));
         throw new Error('Persistent storage is prohibited in PoC mode. See PoC-CHARTER.md paragraph 4.');
       };

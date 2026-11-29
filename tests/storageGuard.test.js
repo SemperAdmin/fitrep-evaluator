@@ -3,6 +3,7 @@
 // The storage guard in js/config.js, run for real in a sandbox. Allowed:
 // setItem/removeItem of the one draft key on localStorage. Everything else,
 // including the same key on sessionStorage, must throw (CHARTER-AMENDMENT-002.md).
+// CHARTER-AMENDMENT-003.md adds exactly one more key, fitrep.settings.v1.
 
 const test = require('node:test');
 const assert = require('assert');
@@ -13,6 +14,7 @@ const vm = require('vm');
 const code = fs.readFileSync(path.join(__dirname, '..', 'js', 'config.js'), 'utf8');
 const BLOCKED = /Persistent storage is prohibited in PoC mode/;
 const KEY = 'fitrep.draft.v1';
+const SETTINGS_KEY = 'fitrep.settings.v1';
 
 function load() {
   const calls = [];
@@ -43,9 +45,24 @@ test('the draft key may be written and removed on localStorage', () => {
   assert.strictEqual(calls.length, 2);
 });
 
+test('the settings key may be written and removed on localStorage, and is blocked on sessionStorage', () => {
+  const { local, session, calls } = load();
+  local.setItem(SETTINGS_KEY, '{"v":1}');
+  assert.strictEqual(local.data[SETTINGS_KEY], '{"v":1}');
+  local.removeItem(SETTINGS_KEY);
+  assert.strictEqual(local.data[SETTINGS_KEY], undefined);
+  assert.strictEqual(calls.length, 2);
+  assert.throws(() => session.setItem(SETTINGS_KEY, 'x'), BLOCKED);
+  assert.throws(() => session.removeItem(SETTINGS_KEY), BLOCKED);
+});
+
+test('exactly the draft and settings keys are allowed', () => {
+  assert.match(code, /localStorageAllowedKeys: Object\.freeze\(\[DRAFT_STORAGE_KEY, SETTINGS_STORAGE_KEY\]\)/);
+});
+
 test('every other localStorage key is blocked for set and remove', () => {
   const { local, calls } = load();
-  for (const k of ['fitrep.draft.v2', 'fitrep.draft', 'theme', 'fitrep_error_logs', '', 'FITREP.DRAFT.V1', KEY + ' ', 'x' + KEY]) {
+  for (const k of ['fitrep.draft.v2', 'fitrep.draft', 'theme', 'fitrep_error_logs', '', 'FITREP.DRAFT.V1', KEY + ' ', 'x' + KEY, 'fitrep.settings.v2', 'fitrep.settings', SETTINGS_KEY + ' ', 'FITREP.SETTINGS.V1', 'fitrep.theme', 'fitrep.genai.key']) {
     assert.throws(() => local.setItem(k, 'x'), BLOCKED, 'set ' + k);
     assert.throws(() => local.removeItem(k), BLOCKED, 'remove ' + k);
   }

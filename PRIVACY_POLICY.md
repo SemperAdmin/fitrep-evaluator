@@ -53,17 +53,22 @@ While you work, the Application keeps your evaluation in progress in your browse
 - Backed up to cloud services
 - Saved with your GenAI.mil key, which is never stored
 
-The saved draft is the only data the Application keeps. It is described in CHARTER-AMENDMENT-002.md.
+The saved draft and the saved settings below are the only data the Application keeps. The draft is described in CHARTER-AMENDMENT-002.md.
+
+### 4.1.2 Saved Settings
+
+If you use Settings, the Application saves a second small item in your browser's local storage, under one key, `fitrep.settings.v1`. It holds only a default Reporting Senior name and rank that you choose to enter (used to pre-fill the setup card) and your light or dark mode choice. It stays on your device, in this browser, and is never sent anywhere. It never holds evaluation content or your GenAI.mil key. Use synthetic data only, including for the default name. It is described in CHARTER-AMENDMENT-003.md.
 
 ### 4.1.1 Download and Load
 
-You may click "Download my work (.json)" to save the same data as a file, and "Load from file" to read such a file back. Both happen in your browser and nothing is sent anywhere. The downloaded file goes where you put it, and protecting it is your responsibility. Use synthetic data only.
+You may choose File > "Download my work (.json)" to save the same data as a file, and File > "Load from file" to read such a file back. Both happen in your browser and nothing is sent anywhere. The downloaded file goes where you put it, and protecting it is your responsibility. Use synthetic data only.
 
 ### 4.2 How to Delete Your Data
 
 The saved draft stays until you remove it. To delete it:
 
-- Click "Discard" on the resume banner or "Clear saved draft" on the first page
+- Click "Discard" on the resume line on the first page, or choose File > Start over
+- For your settings, open Settings (the gear in the header) > Profile > "Clear my saved settings"
 - Or clear this site's data in your browser's settings
 
 Any file you downloaded is outside the Application. Delete it yourself.
@@ -118,7 +123,7 @@ The Application holds no data about you on any server. The draft on your device 
 
 ### 7.2 Right to Deletion
 
-Click "Clear saved draft" or "Discard", or clear this site's data in your browser. Nothing is held anywhere else.
+Choose File > Start over or click "Discard" for the draft, use "Clear my saved settings" for your settings, or clear this site's data in your browser. Nothing is held anywhere else.
 
 ### 7.3 Right to Correction
 
@@ -151,7 +156,7 @@ Because no data is transmitted over the network, there is no in-transit encrypti
 The Application enforces the following security controls at the browser level:
 
 - Network calls (fetch, XMLHttpRequest) are blocked
-- localStorage writes are blocked except the single draft key `fitrep.draft.v1`; sessionStorage writes are blocked
+- localStorage writes are blocked except the two keys `fitrep.draft.v1` and `fitrep.settings.v1`; sessionStorage writes are blocked
 - IndexedDB and cookie writes are blocked
 - No external scripts or third-party code is loaded
 
