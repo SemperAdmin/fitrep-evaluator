@@ -44,34 +44,6 @@
     'quantifiable. It says what was done, with concrete examples and no exaggeration. A one-time accomplishment, ' +
     'unless of such noteworthy character as to be appropriate, does not justify an F or G.';
 
-  // Section B, billet description: MCO 1610.7B ch. 4 para 5.
-  const SECTION_B_RULES =
-    'Section B rules, MCO 1610.7B chapter 4 paragraph 5:\n' +
-    '1. Purpose. Describe the scope of duties on which the MRO is evaluated: the nature of the billet and the MRO\'s ' +
-    'significant primary, additional and special duties. Do not restate the prerequisites of the MOS.\n' +
-    '2. Format. Bulletized text, each entry preceded by a distinctive mark such as a dash. Keep it short enough for the ' +
-    'space provided; no addendum pages are authorized.\n' +
-    '3. Style. Omit superlative adjectives, needless statistics and imprecise phrasing. Be objective so as not to create ' +
-    'any unintended valuation of the billet. Normal capitalization; no UPPERCASE for emphasis, underlining, quotation ' +
-    'marks, boldface, italics or exclamation punctuation. Limit abbreviations to those widely understood.\n' +
-    '4. Content. Describe duties and standards, not accomplishments or performance quality (those belong in Section C and ' +
-    'Sections D through I). Highlight duties unique to the billet when the facts show them.';
-
-  // Section C, billet accomplishments: MCO 1610.7B ch. 4 para 6.
-  const SECTION_C_RULES =
-    'Section C rules, MCO 1610.7B chapter 4 paragraph 6:\n' +
-    '1. Purpose. List the MRO\'s results and achievements the RS considers most significant for the period. Be objective ' +
-    'rather than qualitative, and avoid reference to personal qualities or the potential impact of the contributions.\n' +
-    '2. Format. Bulletized text, each entry preceded by a distinctive mark such as a dash. Keep it within the space ' +
-    'provided; no addendum pages are authorized. Entries are short and direct, in words most Marines understand, ' +
-    'avoiding acronyms specific to one community or MOS.\n' +
-    '3. Do not address awards, other commendatory material, adverse material or disciplinary action. Those go in the ' +
-    'justification comments for Sections D through H and in Section I. Do not mention the MRO\'s participation as a ' +
-    'member of a selection board or court-martial.\n' +
-    '4. Style. Omit superlative adjectives, needless statistics and imprecise phrasing. Normal capitalization; no ' +
-    'UPPERCASE for emphasis, underlining, quotation marks, boldface, italics or exclamation punctuation.\n' +
-    '5. Items must relate directly to assigned duties. Highlight accomplishment of duties unique to the billet when the facts show them.';
-
   // Section K, Reviewing Officer comments: MCO 1610.7B ch. 4 para 15.
   const SECTION_K_RULES =
     'Section K item 4 rules, MCO 1610.7B chapter 4 paragraph 15c(5):\n' +
@@ -101,9 +73,7 @@
     '(paragraph 13b(2) and 13b(3)).\n' +
     '4. Inflation language and superlatives anywhere in the report.\n' +
     '5. Directed comments: one that Section I refers to but that was not selected, or one that was selected but ' +
-    'is absent from Section I.\n' +
-    '6. Section C: any award, commendatory material, adverse material or disciplinary action (paragraph 6c(1)(c)), or ' +
-    'a selection board or court-martial reference.';
+    'is absent from Section I.';
 
   const TASK_PROMPTS = {
     qa: 'Answer questions about FITREP marking methodology and naval correspondence format using only the reference text provided. Label every answer advisory.',
@@ -120,23 +90,17 @@
       'every attribute mark with its justification, the FITREP average, the directed comments, and any existing Section I text. ' +
       'Let the strength of the word picture follow the marks: strong marks with strong justifications support strong comments, ' +
       'middle and lower marks get measured comments. Refer to the Marine as MRO. Use only the facts given and invent none. ' +
+      'Keep it a concise word picture: do not restate every justification. Select the strongest, most significant facts, ' +
+      'about one key fact per rated section, and leave the rest to the justifications on the form. ' +
       'Follow the Section I rules below: mandatory comments first, then each directed comment exactly as provided, then ' +
       'additional comments only if the facts support them. If existing Section I text is provided, improve it rather than ' +
       'discard it. Do not add superlatives. If the Simultaneous report directed comment is selected, begin Section I with "Simultaneous report". ' +
       'Return only the Section I text.',
     checkConsistency: 'Check the evaluation for consistency. You receive the occasion, rank, period, FITREP average, every attribute mark ' +
-      'with its justification, the selected directed comments, and the Section B, Section C and Section I text when present. ' +
+      'with its justification, the selected directed comments, and the Section I text when present. ' +
       'Report as a numbered plain-text list. For each finding quote the exact words at issue, name the mark or section involved, ' +
       'say what is inconsistent, and give the MCO cite. Say plainly when a category has no findings. This is advisory only: do not ' +
       'rewrite any text and do not suggest changing a grade. Do not guess at facts that are not in the report.',
-    reviewSectionB: 'Review the Section B draft against the Section B rules below. Report as a short numbered list: format problems, ' +
-      'style violations, content that belongs elsewhere, and clarity issues. Quote the words at issue and say how to fix each. Do not rewrite the whole box.',
-    draftSectionB: 'Draft Section B from the author\'s rough notes. Use only the facts in the notes and invent none. Turn them into short ' +
-      'bulleted entries, each starting with a dash. Do not add superlatives. Return only the Section B text.',
-    reviewSectionC: 'Review the Section C draft against the Section C rules below. Report as a short numbered list: format problems, ' +
-      'style violations, awards or commendatory, adverse or disciplinary content, qualitative wording, and clarity issues. Quote the words at issue and say how to fix each. Do not rewrite the whole box.',
-    draftSectionC: 'Draft Section C from the author\'s rough notes. Use only the facts in the notes and invent none. Turn them into short ' +
-      'bulleted entries of results and achievements, each starting with a dash. Leave out awards, adverse and disciplinary items. Do not add superlatives. Return only the Section C text.',
     draftSectionK: 'Draft Reviewing Officer comments for Section K item 4. The Reviewing Officer wrote the notes provided; use them as the ' +
       'basis, together with the evaluation provided for context. Use only facts in the notes and the evaluation and invent none. ' +
       'Do not compute or invent the comparative assessment mark or profile position; refer to it only if the notes name it. ' +
@@ -148,10 +112,6 @@
     reviewSectionI: SECTION_I_RULES,
     rewrite: JUSTIFICATION_FG_RULES,
     checkConsistency: CONSISTENCY_RULES + '\n\n' + JUSTIFICATION_FG_RULES + '\n\n' + SECTION_I_RULES,
-    reviewSectionB: SECTION_B_RULES,
-    draftSectionB: SECTION_B_RULES,
-    reviewSectionC: SECTION_C_RULES,
-    draftSectionC: SECTION_C_RULES,
     draftSectionK: SECTION_K_RULES
   };
 
@@ -170,7 +130,7 @@
   }
 
   const api = { getSystemPrompt: getSystemPrompt, ALLOWED_TASKS: ALLOWED_TASKS, SECTION_I_RULES: SECTION_I_RULES,
-    SECTION_B_RULES: SECTION_B_RULES, SECTION_C_RULES: SECTION_C_RULES, SECTION_K_RULES: SECTION_K_RULES,
+    SECTION_K_RULES: SECTION_K_RULES,
     CONSISTENCY_RULES: CONSISTENCY_RULES, JUSTIFICATION_FG_RULES: JUSTIFICATION_FG_RULES };
   if (typeof window !== 'undefined') window.FitrepPrompts = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

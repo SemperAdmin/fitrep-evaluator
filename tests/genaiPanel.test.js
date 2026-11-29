@@ -50,8 +50,8 @@ test('messages are a system prompt with guardrails, then the user text', () => {
   assert.strictEqual(Prompts.getSystemPrompt('__proto__'), null);
 });
 
-test('presets cover the justification, Section B, C and I fields, and nothing else', () => {
-  assert.deepStrictEqual(Object.keys(Panel.PRESETS).sort(), ['justification', 'sectionB', 'sectionC', 'sectionI']);
+test('presets cover the justification and Section I fields, and nothing else', () => {
+  assert.deepStrictEqual(Object.keys(Panel.PRESETS).sort(), ['justification', 'sectionI']);
   assert.deepStrictEqual(Panel.PRESETS.justification, { targetId: 'justificationText', tasks: ['proofread', 'rewrite'] });
   assert.deepStrictEqual(Panel.PRESETS.sectionI, { targetId: 'sectionITextarea', tasks: ['reviewSectionI', 'draft', 'checkConsistency'] });
 });
@@ -70,8 +70,6 @@ test('one short notice, used in Settings and atop every answer', () => {
 test('each field menu lists its own tasks under short names', () => {
   const names = (k) => Panel.PRESETS[k].tasks.map((t) => Panel.MENU_LABELS[t]);
   assert.deepStrictEqual(names('justification'), ['Proofread', 'Rewrite']);
-  assert.deepStrictEqual(names('sectionB'), ['Proofread', 'Draft']);
-  assert.deepStrictEqual(names('sectionC'), ['Proofread', 'Draft']);
   assert.deepStrictEqual(names('sectionI'), ['Review', 'Draft', 'Check consistency']);
 });
 
@@ -136,34 +134,27 @@ const fullCtx = {
     { section: 'Mission Accomplishment', trait: 'Performance', grade: 'C', gradeNumber: 3, justification: 'Met standards.' }
   ],
   directed: ['Simultaneous report'],
-  sectionB: '- Supervises 12 Marines.',
-  sectionC: '- Cut inventory time by 20 percent.',
   sectionI: 'Simultaneous report. MRO is outstanding.',
   evaluatorName: 'CAPT REAL NAME',
   marineName: 'SGT REAL NAME'
 };
 
-test('consistency check sends marks, directed, Section B, C and I, never names', () => {
+test('consistency check sends marks, directed and Section I, never names', () => {
   const c = Panel.buildUserContent('checkConsistency', fullCtx);
   assert.match(c, /Occasion: AN/);
   assert.match(c, /FITREP average: 4\.21/);
   assert.match(c, /Setting the Example: grade F \(6\)\. Justification: Ran the range\./);
   assert.match(c, /Performance: grade C \(3\)/);
   assert.match(c, /Directed comments:\n- Simultaneous report/);
-  assert.match(c, /Section B text:\n- Supervises 12 Marines\./);
-  assert.match(c, /Section C text:\n- Cut inventory time/);
   assert.match(c, /Section I text:\nSimultaneous report\. MRO is outstanding\./);
   assert.ok(!c.includes('REAL NAME'));
-  assert.match(Panel.buildUserContent('checkConsistency', { results: [], meta: {} }), /Section B text:\n\(none\)/);
+  assert.ok(!/Section [BC] text/.test(c));
+  assert.match(Panel.buildUserContent('checkConsistency', { results: [], meta: {} }), /Section I text:\n\(none\)/);
 });
 
 test('new tasks exist and carry their MCO 1610.7B cites', () => {
   const cites = {
-    checkConsistency: [/paragraph 7e/, /13b\(2\)/, /13b\(3\)/, /6c\(1\)\(c\)/, /verifiable, substantive/, /one-time accomplishment/],
-    reviewSectionB: [/chapter 4 paragraph 5/, /distinctive mark/, /no addendum/],
-    draftSectionB: [/chapter 4 paragraph 5/, /Use only the facts in the notes/],
-    reviewSectionC: [/chapter 4 paragraph 6/, /awards, other commendatory/],
-    draftSectionC: [/chapter 4 paragraph 6/, /selection board or court-martial/],
+    checkConsistency: [/paragraph 7e/, /13b\(2\)/, /13b\(3\)/, /verifiable, substantive/, /one-time accomplishment/],
     draftSectionK: [/paragraph 15c\(5\)/, /Never state, infer or invent a comparative mark/]
   };
   Object.keys(cites).forEach((task) => {
@@ -183,23 +174,30 @@ test('Section K content carries the RO notes and names no one', () => {
   assert.strictEqual(Panel.PRESETS.reviewingOfficer, undefined);
 });
 
-test('Section B and C helpers send only what the RS typed', () => {
-  assert.strictEqual(Panel.buildUserContent('draftSectionB', { text: 'ran motor pool' }), 'Rough notes from the Reporting Senior:\nran motor pool');
-  assert.strictEqual(Panel.buildUserContent('reviewSectionC', { text: '- did x' }), 'Section C draft to review:\n- did x');
+test('Section B and C tasks and rules are gone', () => {
+  ['reviewSectionB', 'draftSectionB', 'reviewSectionC', 'draftSectionC'].forEach((t) => {
+    assert.ok(!Prompts.ALLOWED_TASKS.includes(t), t);
+    assert.strictEqual(Panel.TASK_LABELS[t], undefined, t);
+  });
+  assert.ok(!/Section [BC] rules|Section C: any award/.test(Prompts.getSystemPrompt('checkConsistency')));
+  assert.strictEqual(Panel.PRESETS.sectionB, undefined);
+  assert.strictEqual(Panel.PRESETS.sectionC, undefined);
+});
+
+test('the Section I draft prompt asks for a concise word picture', () => {
+  const p = Prompts.getSystemPrompt('draft');
+  assert.match(p, /concise word picture/);
+  assert.match(p, /do not restate every justification/);
 });
 
 test('PRESETS mount the new panels on the right fields', () => {
-  assert.deepStrictEqual(Panel.PRESETS.sectionB, { targetId: 'sectionBCTextB', tasks: ['reviewSectionB', 'draftSectionB'] });
-  assert.deepStrictEqual(Panel.PRESETS.sectionC, { targetId: 'sectionBCTextC', tasks: ['reviewSectionC', 'draftSectionC'] });
   assert.strictEqual(Panel.PRESETS.review, undefined);
   assert.strictEqual(Panel.TASK_LABELS.checkConsistency, 'Check consistency with GunnyBot');
-  assert.strictEqual(Panel.TASK_LABELS.draftSectionB, 'Draft Section B with GunnyBot');
-  assert.strictEqual(Panel.TASK_LABELS.reviewSectionB, 'Proofread Section B');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  // The page panels moved into the header menus; only the four field menus remain.
+  // The page panels moved into the header menus; only the field menus remain.
   assert.ok(!/data-assistant-panel="(start|review|reviewingOfficer)"/.test(html));
   ['justification', 'sectionI'].forEach((n) => assert.match(html, new RegExp('data-assistant-panel="' + n + '"')));
-  assert.match(fs.readFileSync(path.join(root, 'js', 'sectionBC.js'), 'utf8'), /'data-assistant-panel', 'section' \+ section/);
+  assert.ok(!fs.existsSync(path.join(root, 'js', 'sectionBC.js')));
 });
 
 test('prompt hygiene lines are present', () => {

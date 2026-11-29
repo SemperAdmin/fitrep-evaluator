@@ -174,7 +174,6 @@ function renderDirectedCommentsGrid() {
     });
 
     updateSelectedCommentsSection();
-    if (typeof renderSectionBCBoxes === 'function' && !document.querySelector('.section-bc-textarea')) renderSectionBCBoxes();
 }
 
 function toggleDirectedComment(commentKey) {
