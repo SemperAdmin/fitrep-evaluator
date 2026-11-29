@@ -9,7 +9,7 @@ The application demonstrates a left-to-right FITREP marking framework intended t
 - Advance one grade only when performance evidence supports the next standard.
 - Stop when the evidence no longer supports advancement.
 
-Each marking decision routes through one of three options: Does Not Meet, Meets, or Surpasses. Justifications are entered against synthetic Marines only and are not persisted.
+Each marking decision routes through one of three options: Does Not Meet, Meets, or Surpasses. Justifications are entered against synthetic Marines only. They are kept on this device in the draft (`fitrep.draft.v1`, CHARTER-AMENDMENT-002.md) until you start over or discard it, and they leave the device only in a file you download, text you export, or text you send to GunnyBot when it runs from the local helper.
 
 ## Synthetic Data Fixture
 

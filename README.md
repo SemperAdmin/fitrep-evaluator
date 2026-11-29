@@ -10,7 +10,7 @@ A step-by-step aid for Reporting Seniors drafting a USMC Fitness Report, using a
 - Walks through each trait left to right, one grade at a time: advance only when your evidence supports the next standard, and stop when it does not. Each decision is Does Not Meet, Meets or Surpasses, with a justification you write.
 - Collects directed comments and drafts the Section I comment in three styles: comprehensive, concise and promotion-focused.
 - Shows a summary of the evaluation that you can print, copy to the clipboard or download as a text file.
-- Offers GunnyBot, an optional GenAI.mil assistant (proofread, rewrite a justification, draft Section I) when you run the app from a small helper on your own computer. See [GunnyBot](#gunnybot-optional-assistant).
+- Offers GunnyBot, an optional GenAI.mil assistant (proofread, rewrite a justification, draft or review Section I, check the evaluation for consistency, and an optional Section K draft for the Reviewing Officer) when you run the app from a small helper on your own computer. See [GunnyBot](#gunnybot-optional-assistant).
 - Includes an in-app help guide, a light and dark theme, and the Privacy Policy, Terms of Service and disclaimer inside the app.
 
 The method is described in [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
