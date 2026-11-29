@@ -1251,6 +1251,37 @@ const EvaluationAPI = {
     proceedToDirectedComments,
     showSummary,
     /**
+     * Snapshot of the closure-private navigation state, for save/resume
+     * (js/persistence.js, CHARTER-AMENDMENT-002.md).
+     * @returns {{currentTraitIndex: number, currentEvaluationLevel: string, isInReviewMode: boolean}}
+     */
+    captureNavState() {
+        return {
+            currentTraitIndex: currentTraitIndex,
+            currentEvaluationLevel: currentEvaluationLevel,
+            isInReviewMode: isInReviewMode
+        };
+    },
+    /**
+     * Rebuild the trait list and navigation state from a resumed draft.
+     * evaluationMeta must already hold the resumed setup details.
+     * @param {{currentTraitIndex: number, currentEvaluationLevel: string}} nav Validated navigation state.
+     * @returns {number} How many traits were built.
+     */
+    applyNavState(nav) {
+        isReportingSenior = evaluationMeta.sectionHApplies === true;
+        pendingEvaluation = null;
+        traitBeingReevaluated = null;
+        reevaluationReturnTo = null;
+        isInReviewMode = false;
+        initializeTraits();
+        const idx = Number(nav && nav.currentTraitIndex);
+        currentTraitIndex = Number.isInteger(idx) ? Math.max(0, Math.min(idx, allTraits.length)) : 0;
+        const level = nav && nav.currentEvaluationLevel;
+        currentEvaluationLevel = (typeof level === 'string' && /^[A-G]$/.test(level)) ? level : 'B';
+        return allTraits.length;
+    },
+    /**
      * Read-only view of internal state for debugging.
      */
     state: {
@@ -1322,10 +1353,22 @@ function isEvaluationInProgress() {
     return Object.keys(evaluationResults).length > 0;
 }
 
+/**
+ * Whether the in-progress work is safely in the local draft
+ * (CHARTER-AMENDMENT-002.md). Flushes any pending autosave first.
+ * @returns {boolean} True when the draft on this device is current.
+ */
+function isDraftSaved() {
+    try {
+        return !!(global.FitrepDraft && typeof global.FitrepDraft.flush === 'function' && global.FitrepDraft.flush());
+    } catch (_) { return false; }
+}
+
 // Warn before a refresh or navigation silently discards in-progress work.
 if (typeof global.addEventListener === 'function') {
     global.addEventListener('beforeunload', function (event) {
         if (!isEvaluationInProgress()) return undefined;
+        if (isDraftSaved()) return undefined;
         event.preventDefault();
         // Legacy browsers require returnValue to be set to trigger the prompt.
         event.returnValue = '';

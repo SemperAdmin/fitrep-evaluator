@@ -158,13 +158,13 @@ When you use the evaluation methodology, you may enter:
 
 ## 3. Storage and Data Retention
 
-All information is stored **in your browser's memory only** during your active session. No data is:
+Your work in progress is saved on **your device only**, in your browser's local storage under one key (fitrep.draft.v1), so a reload does not lose it. You may also download it as a file and load it back. No data is:
 - Sent to any server
-- Persisted to local storage, IndexedDB, or cookies
+- Written to any other local storage key, IndexedDB, or cookies
 - Backed up to cloud services
-- Retained after you close the browser or reload the page
+- Saved with your GenAI.mil key, which is never stored
 
-Your data is automatically deleted when you close the tab or reload the page.
+You can delete the saved draft at any time with "Clear saved draft" or "Discard", or by clearing this site's data in your browser.
 
 **Hosting.** The hosting platforms (cloud.gov and GitHub Pages) keep standard web server access logs, such as IP address, time, requested page and browser type, for operations and security. Semper Admin does not add tracking of its own.
 
@@ -188,13 +188,13 @@ Entering real data violates these terms. Real personnel data does not belong in 
 
 ## 6. Your Data Rights
 
-Because data is not persisted, deletion requests are not applicable—your data auto-deletes on session end. You have implicit rights to access (view during session), correct (re-enter in new session), and delete (automatic on session termination).
+No data is held on any server, so there is nothing to request from us. On your device you can view, correct, download and delete your saved draft yourself.
 
 ## 7. GDPR and CCPA Compliance
 
-**GDPR:** Compliant because no personal data is retained beyond session termination.
+**GDPR:** Compliant because no personal data is held on any server; a draft stays on your device and you can delete it.
 
-**CCPA:** Compliant because no personal information is sold, shared, or retained for longer than the active session.
+**CCPA:** Compliant because no personal information is sold, shared, or retained on any server.
 
 For questions, open an issue at https://github.com/SemperAdmin/fitrep-evaluator/issues (do not post real personnel data).`,
 
@@ -264,7 +264,7 @@ It is not an official Department of the Navy or U.S. Marine Corps system and is 
 A **methodology demonstration tool** that walks through a left-to-right marking framework designed to reduce grade inflation and confirmation bias. It:
 - Provides **guidance only**
 - Uses **synthetic test data exclusively**
-- Runs **entirely in your browser** with no persistence
+- Runs **entirely in your browser**; the only thing kept is a draft on your own device
 - **Does not produce official output** for submission
 
 ## What This Application Is NOT
@@ -410,7 +410,7 @@ For questions, open an issue at https://github.com/SemperAdmin/fitrep-evaluator/
                   <li>Use only synthetic data from the provided fixture</li>
                   <li>Do not enter real Marine names, EDIPIs, or PII</li>
                   <li>Output is for methodology evaluation only, not official submission</li>
-                  <li>No data persists beyond your session</li>
+                  <li>Your draft is saved on this device only; clear it any time</li>
                   <li>Not an official Department of the Navy or U.S. Marine Corps system</li>
                   <li>Provided as-is with no warranty</li>
                 </ul>
