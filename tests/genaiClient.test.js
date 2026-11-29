@@ -160,3 +160,8 @@ test('empty answer text is an error, not a success', async () => {
   assert.strictEqual(r.ok, false);
   assert.ok(r.error.includes('r9'));
 });
+
+test('answers are shown as plain text: Markdown markers are stripped, citations kept', () => {
+  assert.strictEqual(Client.toPlainText('### **MCO 1610.7B Verification Flags**\n1. **Sentence Fragment (Grammar/Clarity):**\n   * *Draft:* *"In mission accomplishment, MRO results achieved."*\n   * *Issue:* Lacks an active verb.\n\n---\n\n* The phrase *"during the reporting period"* appears twice. See [the order](https://example.mil/x) and cite [2].\nUse `snake_case_name` as is.'), 'MCO 1610.7B Verification Flags\n1. Sentence Fragment (Grammar/Clarity):\n   - Draft: "In mission accomplishment, MRO results achieved."\n   - Issue: Lacks an active verb.\n\n- The phrase "during the reporting period" appears twice. See the order (https://example.mil/x) and cite [2].\nUse snake_case_name as is.');
+  assert.strictEqual(Client.toPlainText('Plain text stays as is.'), 'Plain text stays as is.');
+});

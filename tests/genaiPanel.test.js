@@ -53,10 +53,45 @@ test('messages are a system prompt with guardrails, then the user text', () => {
 test('presets cover the justification and Section I fields', () => {
   assert.deepStrictEqual(Panel.PRESETS.start, { targetId: null, tasks: [] });
   assert.deepStrictEqual(Panel.PRESETS.justification, { targetId: 'justificationText', tasks: ['proofread', 'rewrite'] });
-  assert.deepStrictEqual(Panel.PRESETS.sectionI, { targetId: 'sectionITextarea', tasks: ['proofread', 'draft'] });
+  assert.deepStrictEqual(Panel.PRESETS.sectionI, { targetId: 'sectionITextarea', tasks: ['reviewSectionI', 'draft'] });
 });
 
 test('start-page setup tells the user to begin in the helper tab', () => {
   assert.match(Panel.START_SETUP_LEAD, /before you start/);
   assert.match(Panel.START_SETUP_LEAD, /cannot move/);
+});
+
+test('Section I draft and review send the full evaluation, never names', () => {
+  const ctx = {
+    text: 'MRO led the section.',
+    meta: { occasionType: 'AN', marineRank: 'SSgt', fromDate: '2026-01-01', toDate: '2026-11-30', average: '4.21' },
+    results: [{ section: 'Mission Accomplishment', trait: 'Performance', grade: 'E', gradeNumber: 5, justification: 'Ran the range.' }],
+    directed: ['Directed Comment. Sect A, Item 6a: MRO received a Navy Achievement Medal.'],
+    evaluatorName: 'CAPT REAL NAME',
+    marineName: 'SGT REAL NAME'
+  };
+  for (const task of ['draft', 'reviewSectionI']) {
+    const c = Panel.buildUserContent(task, ctx);
+    assert.match(c, /Occasion: AN/);
+    assert.match(c, /Grade \(rank\) of the MRO: SSgt/);
+    assert.match(c, /Reporting period: 2026-01-01 to 2026-11-30/);
+    assert.match(c, /FITREP average: 4\.21/);
+    assert.match(c, /Performance: grade E \(5\)\. Justification: Ran the range\./);
+    assert.match(c, /Directed Comment\. Sect A, Item 6a/);
+    assert.ok(!c.includes('REAL NAME'), task);
+  }
+  assert.match(Panel.buildUserContent('reviewSectionI', ctx), /Section I draft to review:\nMRO led the section\./);
+  assert.match(Panel.buildUserContent('draft', ctx), /Existing Section I text to improve:\nMRO led the section\./);
+});
+
+test('Section I prompts carry the MCO 1610.7B ch. 4 para 13 rules; others do not', () => {
+  for (const task of ['draft', 'reviewSectionI']) {
+    const p = Prompts.getSystemPrompt(task);
+    assert.match(p, /MCO 1610\.7B chapter 4 paragraph 13/);
+    assert.match(p, /Directed Comment\. Sect A, Item 6a:/);
+    assert.match(p, /Omit superlative adjectives/);
+    assert.match(p, /Unacceptable comments/);
+  }
+  assert.ok(!Prompts.getSystemPrompt('rewrite').includes('paragraph 13'));
+  for (const task of Prompts.ALLOWED_TASKS) assert.match(Prompts.getSystemPrompt(task), /Write plain text only/);
 });
