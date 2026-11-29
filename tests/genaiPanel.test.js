@@ -95,3 +95,12 @@ test('Section I prompts carry the MCO 1610.7B ch. 4 para 13 rules; others do not
   assert.ok(!Prompts.getSystemPrompt('rewrite').includes('paragraph 13'));
   for (const task of Prompts.ALLOWED_TASKS) assert.match(Prompts.getSystemPrompt(task), /Write plain text only/);
 });
+
+test('GunnyBot panels are hidden from print', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'assistant-panel.css'), 'utf8');
+  const print = css.slice(css.indexOf('@media print'));
+  assert.ok(css.includes('@media print'), 'no print rule');
+  assert.match(print, /\[data-assistant-panel\]/);
+  assert.match(print, /\.assistant-panel/);
+  assert.match(print, /display:\s*none\s*!important/);
+});
