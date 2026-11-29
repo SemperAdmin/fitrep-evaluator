@@ -10,3 +10,4 @@ docs/
 .eslintrc.json
 package.json
 package-lock.json
+host-python/

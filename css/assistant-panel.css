@@ -1,0 +1,47 @@
+/* Optional GenAI.mil assistant panel. See CHARTER-AMENDMENT-001.md.
+   Tokens come from semper-tokens.css; the fallbacks keep it readable if that
+   file ever changes. */
+.assistant-panel {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--color-neutral-300, #C9BD96);
+  border-radius: 6px;
+  background: var(--color-neutral-50, #F8F4E8);
+  color: var(--color-neutral-800, #26221A);
+  font-size: 14px;
+  text-align: left;
+}
+.assistant-panel summary { cursor: pointer; font-weight: 600; }
+.assistant-notice {
+  margin: 8px 0;
+  padding: 6px 8px;
+  border-left: 4px solid var(--color-usmc-scarlet, #B82230);
+  font-weight: 600;
+}
+.assistant-controls label { display: block; margin: 8px 0 4px; font-weight: 600; }
+.assistant-input { width: 100%; box-sizing: border-box; padding: 6px; }
+.assistant-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.assistant-btn { padding: 6px 12px; cursor: pointer; }
+.assistant-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+.assistant-status { font-size: 13px; margin: 6px 0; }
+.assistant-output {
+  white-space: pre-wrap;
+  min-height: 2em;
+  margin: 6px 0;
+  padding: 8px;
+  border: 1px solid var(--color-neutral-300, #C9BD96);
+  background: #fff;
+  color: #181410;
+}
+.assistant-pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: all;
+  padding: 8px;
+  border: 1px solid var(--color-neutral-300, #C9BD96);
+  background: #fff;
+  color: #181410;
+  font-size: 11px;
+}
+.assistant-steps li { margin-bottom: 12px; }
+.assistant-link { margin-right: 8px; }

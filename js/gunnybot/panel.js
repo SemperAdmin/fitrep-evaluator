@@ -1,0 +1,383 @@
+/**
+ * Assistant panel. Optional GenAI.mil help in two places: the justification
+ * dialog (Proofread, Rewrite justification) and the Section I card
+ * (Proofread, Draft Section I). Governed by CHARTER-AMENDMENT-001.md.
+ *
+ * Off loopback the panel shows how to set up the local helper and does
+ * nothing else. On loopback it holds the user's key in memory only, screens
+ * every outbound text, requires a synthetic Marine ID, shows the answer as
+ * plain text, and puts it in the field only when the user clicks Insert.
+ *
+ * No storage, no clipboard writes (charter 4.c and 4.e), no innerHTML.
+ * Load order: config.js, keyring.js, localHost.js, securityScan.js,
+ * prompts.js, client.js, then this file.
+ */
+/* global module, require, selectedDirectedComments, directedCommentsData, directedComments */
+(function () {
+  'use strict';
+
+  const isNode = typeof module !== 'undefined' && module.exports;
+  const Keyring = isNode ? require('./keyring.js') : window.FitrepKeyring;
+  const LocalHost = isNode ? require('./localHost.js') : window.FitrepLocalHost;
+  const Scan = isNode ? require('./securityScan.js') : window.FitrepScan;
+  const Prompts = isNode ? require('./prompts.js') : window.FitrepPrompts;
+  const Client = isNode ? require('./client.js') : window.FitrepAssistant;
+
+  const DEFAULT_ID_PATTERN = /^MARINE_[A-Z]+_\d{2}$/;
+  const NOTICE =
+    'Synthetic data only. Do not enter PII or PHI. GenAI.mil is approved for CUI, not PII/PHI (MARADMIN 018/26).';
+  const ID_REFUSAL =
+    'Not sent. The Marine identifier from setup is not a synthetic ID such as MARINE_ALPHA_01. ' +
+    'Start the evaluation with a synthetic identifier.';
+
+  const TASK_LABELS = {
+    proofread: 'Proofread',
+    rewrite: 'Rewrite justification',
+    draft: 'Draft Section I'
+  };
+
+  // Where each panel sits, which field Insert writes to, and its tasks.
+  const PRESETS = {
+    justification: { targetId: 'justificationText', tasks: ['proofread', 'rewrite'] },
+    sectionI: { targetId: 'sectionITextarea', tasks: ['proofread', 'draft'] }
+  };
+
+  /**
+   * Say whether a Marine identifier matches the synthetic pattern.
+   * @param {unknown} id The identifier from setup.
+   * @param {RegExp} [pattern] The pattern. Defaults to VALIDATION from config.js.
+   * @returns {boolean} True for a synthetic identifier.
+   */
+  function isSyntheticId(id, pattern) {
+    const p = pattern ||
+      (typeof window !== 'undefined' && window.VALIDATION && window.VALIDATION.syntheticIdPattern) ||
+      DEFAULT_ID_PATTERN;
+    return typeof id === 'string' && p.test(id);
+  }
+
+  /**
+   * Fill a directed-comment template with the user's entries.
+   * @param {object} def One entry of the directedComments table.
+   * @param {object} data What the user entered for it.
+   * @returns {string} The comment text, with {placeholders} left for blanks.
+   */
+  function renderDirectedComment(def, data) {
+    const values = data || {};
+    let template = def.template;
+    let fields = def.fields || [];
+    if (def.type === 'dynamic') {
+      const option = values.selectedOption && def.options ? def.options[values.selectedOption] : null;
+      if (!option) return def.preview || def.title || '';
+      template = option.template;
+      fields = option.fields || [];
+    }
+    fields.forEach(function (f) {
+      template = template.replace('{' + f.key + '}', values[f.key] || '{' + f.key + '}');
+    });
+    return template;
+  }
+
+  /**
+   * Build the text sent as the user message. Never reads the evaluator name.
+   * @param {string} task proofread, rewrite or draft.
+   * @param {{text?: string, trait?: object, results?: object[], directed?: string[]}} ctx
+   *   What the page knows.
+   * @returns {string} The user message.
+   */
+  function buildUserContent(task, ctx) {
+    if (task === 'rewrite') {
+      const t = ctx.trait || {};
+      return 'Trait: ' + (t.section || '') + ' - ' + (t.trait || '') + '\n' +
+        'Grade: ' + (t.grade || '') + ' (grade ' + (t.gradeNumber || '') + ' of the A to G scale)\n\n' +
+        'Justification to rewrite:\n' + (ctx.text || '');
+    }
+    if (task === 'draft') {
+      const lines = (ctx.results || []).map(function (r) {
+        return '- ' + r.section + ' - ' + r.trait + ': grade ' + r.grade +
+          ' (' + r.gradeNumber + '). Justification: ' + r.justification;
+      });
+      const directed = ctx.directed || [];
+      return 'Trait results:\n' + lines.join('\n') +
+        (directed.length > 0 ? '\n\nDirected comments:\n' + directed.map(function (d) { return '- ' + d; }).join('\n') : '');
+    }
+    return ctx.text || '';
+  }
+
+  /**
+   * Build the chat messages for a task.
+   * @param {string} task proofread, rewrite or draft.
+   * @param {string} userContent The text from buildUserContent.
+   * @returns {Array<{role: string, content: string}>} System then user.
+   */
+  function buildMessages(task, userContent) {
+    return [
+      { role: 'system', content: Prompts.getSystemPrompt(task) },
+      { role: 'user', content: userContent }
+    ];
+  }
+
+  // ---- Page context (browser only) ------------------------------------
+
+  function pageMarineId() {
+    return window.evaluationMeta ? window.evaluationMeta.marineName : '';
+  }
+
+  function pageDirected() {
+    if (typeof selectedDirectedComments === 'undefined' || typeof directedComments === 'undefined') return [];
+    return selectedDirectedComments
+      .filter(function (k) { return directedComments[k]; })
+      .map(function (k) { return renderDirectedComment(directedComments[k], directedCommentsData[k]); });
+  }
+
+  function pageContext(task, targetEl) {
+    const ctx = { text: targetEl ? targetEl.value.trim() : '' };
+    if (task === 'rewrite') {
+      const pending = window.Evaluation && window.Evaluation.state.pendingEvaluation;
+      if (pending && pending.trait) {
+        ctx.trait = {
+          section: pending.trait.sectionTitle,
+          trait: pending.trait.name,
+          grade: pending.grade,
+          gradeNumber: pending.gradeNumber
+        };
+      }
+    } else if (task === 'draft') {
+      const results = window.evaluationResults || {};
+      ctx.results = Object.keys(results).map(function (k) { return results[k]; });
+      ctx.directed = pageDirected();
+    }
+    return ctx;
+  }
+
+  // ---- DOM ------------------------------------------------------------
+
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') node.textContent = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { node.appendChild(c); });
+    return node;
+  }
+
+  function button(text, onClick) {
+    const b = el('button', { type: 'button', class: 'assistant-btn', text: text });
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function link(text, href, extra) {
+    return el('a', Object.assign({ class: 'assistant-link', href: href, text: text }, extra || {}));
+  }
+
+  function selectNodeText(node) {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  // Setup steps, shown off loopback. Port of ask-portal-setup.tsx from the
+  // Semper Admin Portal. The charter bans clipboard writes, so the PowerShell
+  // command is selected for the user to copy with Ctrl+C, not copied for them.
+  function buildSetup() {
+    const script = LocalHost.HOST_SCRIPT_NAME;
+    const pre = el('pre', { class: 'assistant-pre', 'aria-label': 'PowerShell command', text: LocalHost.HOST_LAUNCH_COMMAND });
+    const advanced = el('details', {}, [
+      el('summary', { text: 'Advanced: start it from PowerShell instead' }),
+      el('p', { text: 'Open PowerShell from the Start menu, paste this command, and press Enter.' }),
+      pre,
+      button('Select command', function () { selectNodeText(pre); }),
+      el('p', { text: 'Select it, then press Ctrl+C to copy. Saved the file somewhere else? Change the path at the end of the command.' })
+    ]);
+    const steps = el('ol', { class: 'assistant-steps' }, [
+      el('li', {}, [
+        el('p', { text: 'Download the helper and save it in your Downloads folder.' }),
+        link('Download ' + script, LocalHost.hostDownloadHref(script), { download: script }),
+        document.createTextNode(' '),
+        link('Open ' + script + ' in a new tab', LocalHost.HOST_SCRIPT_PUBLIC_URL, { target: '_blank', rel: 'noopener noreferrer' }),
+        el('p', { text: 'If the browser says the file is not commonly downloaded, choose Keep. If the download does not start, use Open in a new tab, press Ctrl+S, and save it as ' + script + ' in Downloads.' })
+      ]),
+      el('li', {}, [
+        el('p', { text: 'Download the starter, save it in the same folder, and double-click it. It finds Python, Anaconda included, and starts the helper.' }),
+        link('Download ' + LocalHost.HOST_LAUNCHER_NAME, LocalHost.hostDownloadHref(LocalHost.HOST_LAUNCHER_NAME), { download: LocalHost.HOST_LAUNCHER_NAME }),
+        el('p', { text: 'If Windows says it protected your PC, choose More info, then Run anyway.' }),
+        advanced
+      ]),
+      el('li', { text: 'A new tab opens at ' + LocalHost.HOST_DEFAULT_ORIGIN + '. Use the app in that tab, and keep the helper window open. Closing the window stops the helper.' })
+    ]);
+    return el('div', { class: 'assistant-setup' }, [
+      el('p', { text: 'GenAI.mil only answers through a small helper running on your own computer. You set it up once. It needs Python 3.9 or later, and Anaconda counts. Check with your command before you run it.' }),
+      steps,
+      el('p', { text: 'Your work in this tab is not carried over to the ' + LocalHost.HOST_DEFAULT_ORIGIN + ' tab. If GenAI.mil says your key is locked, open the unlock link it gives and sign in with your CAC.' })
+    ]);
+  }
+
+  function buildControls(preset) {
+    const target = function () { return document.getElementById(preset.targetId); };
+    let controller = null;
+    let busy = false;
+    let lastOutput = '';
+    let confirmedContent = null;
+
+    const keyInput = el('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'GenAI.mil key', class: 'assistant-input' });
+    const keyStatus = el('span', { class: 'assistant-status' });
+    const modelSel = el('select', { 'aria-label': 'Model', class: 'assistant-input' }, [
+      el('option', { value: Client.DEFAULT_MODEL, text: Client.DEFAULT_MODEL })
+    ]);
+    const status = el('div', { class: 'assistant-status', role: 'status', 'aria-live': 'polite' });
+    const output = el('div', { class: 'assistant-output', 'aria-label': 'Assistant answer' });
+    const insertBtn = button('Insert into field (replaces its text)', function () {
+      const t = target();
+      if (!t || lastOutput === '') return;
+      t.value = lastOutput;
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+      status.textContent = 'Inserted. Review and edit it before you continue.';
+      insertBtn.hidden = true;
+    });
+    insertBtn.hidden = true;
+    const stopBtn = button('Stop', function () { if (controller) controller.abort(); });
+    stopBtn.hidden = true;
+    const taskBtns = [];
+
+    function refresh() {
+      keyStatus.textContent = Keyring.hasKey() ? 'Key held in memory for this tab.' : 'No key set.';
+      taskBtns.forEach(function (b) { b.disabled = busy || !Keyring.hasKey(); });
+      stopBtn.hidden = !busy;
+    }
+
+    function run(task) {
+      if (busy || !Keyring.hasKey()) return;
+      insertBtn.hidden = true;
+      output.textContent = '';
+      lastOutput = '';
+      if (!isSyntheticId(pageMarineId())) { status.textContent = ID_REFUSAL; return; }
+      const ctx = pageContext(task, target());
+      const hasBody = task === 'draft' ? ctx.results.length > 0 : ctx.text !== '';
+      if (!hasBody) { status.textContent = 'Nothing to send yet. Enter some text first.'; return; }
+      const content = buildUserContent(task, ctx);
+      const verdict = Scan.scanForSensitiveData(content);
+      if (verdict.blocked) { status.textContent = verdict.message; return; }
+      if (verdict.warn && confirmedContent !== content) {
+        confirmedContent = content;
+        status.textContent = verdict.message;
+        return;
+      }
+      confirmedContent = null;
+      busy = true;
+      controller = new AbortController();
+      status.textContent = 'Asking GenAI.mil...';
+      refresh();
+      // One attempt. No automatic retry: a completion bills STARK credits.
+      Client.chat({
+        apiKey: Keyring.getKey(),
+        model: modelSel.value,
+        messages: buildMessages(task, content),
+        signal: controller.signal
+      }).then(function (r) {
+        if (r.ok) {
+          lastOutput = r.text;
+          output.textContent = r.text;
+          status.textContent = 'Done. Advisory only. Check it against MCO 1610.7B.';
+          insertBtn.hidden = task === 'proofread';
+        } else {
+          status.textContent = r.error;
+        }
+      }).catch(function (err) {
+        status.textContent = err && err.name === 'AbortError' ? 'Stopped.' : 'The request failed.';
+      }).then(function () {
+        busy = false;
+        controller = null;
+        refresh();
+      });
+    }
+
+    const setKeyBtn = button('Use key', function () {
+      if (keyInput.value.trim() === '') { keyStatus.textContent = 'Enter a key first.'; return; }
+      Keyring.setKey(keyInput.value);
+      keyInput.value = '';
+      refresh();
+    });
+    const forgetBtn = button('Forget key', function () {
+      Keyring.clearKey();
+      keyInput.value = '';
+      lastOutput = '';
+      output.textContent = '';
+      insertBtn.hidden = true;
+      refresh();
+    });
+    const loadBtn = button('Load models', function () {
+      if (!Keyring.hasKey()) { status.textContent = 'Enter a key first.'; return; }
+      Client.listModels(Keyring.getKey()).then(function (r) {
+        if (!r.ok) { status.textContent = r.error; return; }
+        const keep = modelSel.value;
+        modelSel.textContent = '';
+        const ids = r.models.indexOf(Client.DEFAULT_MODEL) === -1 ? [Client.DEFAULT_MODEL].concat(r.models) : r.models;
+        ids.forEach(function (id) { modelSel.appendChild(el('option', { value: id, text: id })); });
+        if (ids.indexOf(keep) !== -1) modelSel.value = keep;
+        status.textContent = 'Loaded ' + r.models.length + ' models.';
+      });
+    });
+
+    preset.tasks.forEach(function (task) {
+      taskBtns.push(button(TASK_LABELS[task], function () { run(task); }));
+    });
+    refresh();
+
+    return el('div', { class: 'assistant-controls' }, [
+      el('label', { text: 'Your GenAI.mil key (held in memory only, never stored)' }),
+      keyInput,
+      el('div', { class: 'assistant-row' }, [setKeyBtn, forgetBtn, keyStatus]),
+      el('label', { text: 'Model' }),
+      el('div', { class: 'assistant-row' }, [modelSel, loadBtn]),
+      el('div', { class: 'assistant-row' }, taskBtns.concat([stopBtn])),
+      status,
+      output,
+      insertBtn
+    ]);
+  }
+
+  /**
+   * Build one panel.
+   * @param {{targetId: string, tasks: string[]}} preset The field and tasks.
+   * @returns {HTMLElement} The panel element.
+   */
+  function buildPanel(preset) {
+    const local = LocalHost.isLoopback(window.location.hostname);
+    return el('details', { class: 'assistant-panel' }, [
+      el('summary', { text: 'AI assistant (optional, GenAI.mil)' }),
+      el('p', { class: 'assistant-notice', text: NOTICE }),
+      local ? buildControls(preset) : buildSetup()
+    ]);
+  }
+
+  /**
+   * Put a panel in each element marked data-assistant-panel.
+   * @returns {void}
+   */
+  function mountAll() {
+    document.querySelectorAll('[data-assistant-panel]').forEach(function (host) {
+      const preset = PRESETS[host.getAttribute('data-assistant-panel')];
+      if (preset && host.childElementCount === 0) host.appendChild(buildPanel(preset));
+    });
+  }
+
+  const api = {
+    isSyntheticId: isSyntheticId,
+    renderDirectedComment: renderDirectedComment,
+    buildUserContent: buildUserContent,
+    buildMessages: buildMessages,
+    mountAll: mountAll,
+    PRESETS: PRESETS,
+    NOTICE: NOTICE
+  };
+
+  if (typeof window !== 'undefined') {
+    window.FitrepAssistantPanel = api;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAll);
+    else mountAll();
+  }
+  if (isNode) module.exports = api;
+})();
