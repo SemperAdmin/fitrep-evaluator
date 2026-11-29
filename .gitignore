@@ -46,3 +46,5 @@ Desktop.ini
 
 # Project-specific files to avoid accidental commits
 Fitness-Report-Evaluator-Updates.txt
+__pycache__/
+*.pyc

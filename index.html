@@ -22,6 +22,8 @@
     <link rel="stylesheet" href="css/poc-banner.css">
     <!-- Legal hub modal and consent styles -->
     <link rel="stylesheet" href="css/legal-hub.css">
+    <!-- Optional GenAI.mil assistant panel (CHARTER-AMENDMENT-001.md) -->
+    <link rel="stylesheet" href="css/assistant-panel.css">
     <!-- Explicit favicon to avoid default /favicon.ico 404 -->
     <link rel="icon" type="image/svg+xml" href="assets/images/app-icon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="assets/images/app-icon.png">
@@ -348,6 +350,8 @@
                 <textarea class="section-i-textarea" id="sectionITextarea" 
                          placeholder="Click 'Generate Section I Comment' above to create a professional narrative based on your evaluations..."></textarea>
                 <div class="word-count-display" id="sectionIWordCount">0 words (Recommended: 200-400 words)</div>
+                <!-- Optional assistant. Works only from the local helper. See CHARTER-AMENDMENT-001.md. -->
+                <div data-assistant-panel="sectionI"></div>
             </div>
             
             <div class="button-row">
@@ -449,6 +453,9 @@
                 <span class="word-count" id="wordCount" aria-live="polite" role="status">0 words</span>
                 <span>Minimum recommended: 30 words</span>
             </div>
+
+            <!-- Optional assistant. Works only from the local helper. See CHARTER-AMENDMENT-001.md. -->
+            <div data-assistant-panel="justification"></div>
             
             <div class="justification-buttons">
                 <button class="btn btn-cancel" data-action="cancel-justification" aria-label="Cancel justification">Cancel</button>
@@ -610,6 +617,13 @@
     <script src="js/navigation.js"></script>
     <script src="js/evaluation.js"></script>
     <script src="js/app.js"></script>
+    <!-- Optional GenAI.mil assistant. Inert off loopback except for setup steps. See CHARTER-AMENDMENT-001.md. -->
+    <script src="js/gunnybot/keyring.js"></script>
+    <script src="js/gunnybot/localHost.js"></script>
+    <script src="js/gunnybot/securityScan.js"></script>
+    <script src="js/gunnybot/prompts.js"></script>
+    <script src="js/gunnybot/client.js"></script>
+    <script src="js/gunnybot/panel.js"></script>
     <!-- Centralized delegated event wiring loads LAST so all global handlers exist. -->
     <script src="js/eventWiring.js"></script>
 

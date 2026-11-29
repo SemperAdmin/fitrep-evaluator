@@ -64,6 +64,8 @@ b. No public-internet deployment. The artifact runs on developer-controlled work
 
 c. No external persistence. The artifact contains no fetch, XMLHttpRequest, WebSocket, localStorage, sessionStorage, or IndexedDB writes. The bundled package.json contains no dependencies for cloud database clients, authentication providers, or session managers.
 
+   Amended by CHARTER-AMENDMENT-001.md: two same-origin helper calls are permitted, from a loopback page only.
+
 d. No account creation, login, or password handling. The profile element is removed in its entirety.
 
 e. No data export. PDF export, CSV export, voice input transcription to third parties, and clipboard write operations are removed.
