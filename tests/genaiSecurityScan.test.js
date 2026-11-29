@@ -1,24 +1,31 @@
 'use strict';
 
+// Same rules as SemperScribe's GunnyBot screen (redaction.ts, security-utils.ts).
 const test = require('node:test');
 const assert = require('assert');
 const Scan = require('../js/gunnybot/securityScan.js');
 
-test('SSN and EDIPI shapes are blocked', () => {
-  for (const t of ['123-45-6789', '123 45 6789', '123456789', 'id 1234567890 here', 'SSN: 987-65-4321.']) {
+test('SSN and EDIPI shapes ask, never block', () => {
+  for (const [t, finding] of [
+    ['123-45-6789', 'Possible SSN detected'],
+    ['123 45 6789', 'Possible SSN detected'],
+    ['123456789', 'Possible SSN (nine digits, unseparated)'],
+    ['id 1234567890 here', 'Possible EDIPI detected'],
+    ['SSN: 987-65-4321.', 'Possible SSN detected']
+  ]) {
     const v = Scan.scanForSensitiveData(t);
-    assert.strictEqual(v.blocked, true, t);
-    assert.strictEqual(v.warn, false, t);
+    assert.strictEqual(v.blocked, false, t);
+    assert.strictEqual(v.warn, true, t);
+    assert.ok(v.findings.includes(finding), t);
+    assert.match(v.message, /press the button again to send anyway/);
     assert.match(v.message, /synthetic data only/);
   }
 });
 
-test('health terms warn once, do not block', () => {
-  for (const kw of Scan.PHI_KEYWORDS) {
+test('health terms are not checked', () => {
+  for (const kw of ['medical', 'health', 'hospital', 'prescription', 'clinic']) {
     const v = Scan.scanForSensitiveData('The Marine took a ' + kw.toUpperCase() + ' course.');
-    assert.strictEqual(v.blocked, false, kw);
-    assert.strictEqual(v.warn, true, kw);
-    assert.match(v.message, /Press the button again/);
+    assert.deepStrictEqual([v.blocked, v.warn], [false, false], kw);
   }
 });
 
@@ -29,8 +36,6 @@ test('clean text passes; short numbers and the synthetic ID do not trip it', () 
   }
 });
 
-test('a block wins over a warn; non-strings are treated as empty', () => {
-  const v = Scan.scanForSensitiveData('medical 123-45-6789');
-  assert.strictEqual(v.blocked, true);
-  assert.strictEqual(Scan.scanForSensitiveData(undefined).blocked, false);
+test('non-strings are treated as empty', () => {
+  assert.strictEqual(Scan.scanForSensitiveData(undefined).warn, false);
 });

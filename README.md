@@ -27,7 +27,7 @@ Nothing is saved. Closing or reloading the page discards everything you entered.
 
 GenAI.mil refuses calls made straight from a browser, so GunnyBot works only from a local helper, `host-python/fitrep_host.py`. It serves this app on `http://127.0.0.1:8768` and forwards two calls to `https://api.genai.mil`. The panel on the cloud.gov copy shows the setup steps: download `downloads/fitrep_host.py` and `downloads/start_fitrep_host.bat`, double-click the starter, and use the app in the tab it opens. See [host-python/README.md](host-python/README.md).
 
-Rules: synthetic data only, and the Marine identifier must match the synthetic pattern before anything is sent. Every text is screened for SSN and EDIPI shapes and health terms first. Your key stays in memory, is never stored, and is forgotten on reload. The answer is shown as plain text, and goes into a field only when you click Insert. The terms are in [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md).
+Rules: synthetic data only, and the Marine identifier must match the synthetic pattern before anything is sent. Every text is screened for SSN and EDIPI shapes first, as in SemperScribe, and you confirm before such text is sent. Your key stays in memory, is never stored, and is forgotten on reload. The answer is shown as plain text, and goes into a field only when you click Insert. The terms are in [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md).
 
 ## Privacy and security
 
