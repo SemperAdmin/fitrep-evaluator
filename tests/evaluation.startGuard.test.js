@@ -72,4 +72,5 @@ test('missing required sections: setup stays on screen', () => {
   assert.strictEqual(r.els.setupCard.style.display, '');
   assert.strictEqual(r.jumped, 0);
   assert.strictEqual(r.cleared, 0);
+  assert.ok(r.toasts.some(([, t]) => t === 'error'), 'an error toast must show');
 });
