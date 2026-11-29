@@ -50,15 +50,35 @@ test('messages are a system prompt with guardrails, then the user text', () => {
   assert.strictEqual(Prompts.getSystemPrompt('__proto__'), null);
 });
 
-test('presets cover the justification and Section I fields', () => {
-  assert.deepStrictEqual(Panel.PRESETS.start, { targetId: null, tasks: [] });
+test('presets cover the justification, Section B, C and I fields, and nothing else', () => {
+  assert.deepStrictEqual(Object.keys(Panel.PRESETS).sort(), ['justification', 'sectionB', 'sectionC', 'sectionI']);
   assert.deepStrictEqual(Panel.PRESETS.justification, { targetId: 'justificationText', tasks: ['proofread', 'rewrite'] });
   assert.deepStrictEqual(Panel.PRESETS.sectionI, { targetId: 'sectionITextarea', tasks: ['reviewSectionI', 'draft', 'checkConsistency'] });
 });
 
-test('start-page setup tells the user to begin in the helper tab', () => {
-  assert.match(Panel.START_SETUP_LEAD, /before you start/);
-  assert.match(Panel.START_SETUP_LEAD, /cannot move/);
+test('Settings setup text tells the user to begin in the helper tab', () => {
+  assert.match(Panel.SETUP_LEAD, /set up GunnyBot first/);
+  assert.match(Panel.SETUP_LEAD, /cannot move/);
+});
+
+test('one short notice, used in Settings and atop every answer', () => {
+  assert.strictEqual(Panel.NOTICE, 'Advisory. GenAI.mil: CUI and PII authorized, not PHI. Synthetic data only.');
+  const src = fs.readFileSync(path.join(root, 'js', 'gunnybot', 'panel.js'), 'utf8');
+  assert.match(src, /class: 'assistant-notice', text: NOTICE/);
+});
+
+test('each field menu lists its own tasks under short names', () => {
+  const names = (k) => Panel.PRESETS[k].tasks.map((t) => Panel.MENU_LABELS[t]);
+  assert.deepStrictEqual(names('justification'), ['Proofread', 'Rewrite']);
+  assert.deepStrictEqual(names('sectionB'), ['Proofread', 'Draft']);
+  assert.deepStrictEqual(names('sectionC'), ['Proofread', 'Draft']);
+  assert.deepStrictEqual(names('sectionI'), ['Review', 'Draft', 'Check consistency']);
+});
+
+test('the key is never stored and answers are plain text', () => {
+  const src = fs.readFileSync(path.join(root, 'js', 'gunnybot', 'panel.js'), 'utf8');
+  assert.ok(!/localStorage|sessionStorage|innerHTML|clipboard/.test(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')));
+  assert.match(src, /output\.textContent = r\.text/);
 });
 
 test('Section I draft and review send the full evaluation, never names', () => {
@@ -101,7 +121,7 @@ test('GunnyBot panels are hidden from print', () => {
   const print = css.slice(css.indexOf('@media print'));
   assert.ok(css.includes('@media print'), 'no print rule');
   assert.match(print, /\[data-assistant-panel\]/);
-  assert.match(print, /\.assistant-panel/);
+  assert.match(print, /\.assistant-answer/);
   assert.match(print, /display:\s*none\s*!important/);
 });
 
@@ -160,7 +180,7 @@ test('Section K content carries the RO notes and names no one', () => {
   const c = Panel.buildUserContent('draftSectionK', Object.assign({}, fullCtx, { text: 'RO saw the MRO weekly.' }));
   assert.match(c, /Reviewing Officer notes:\nRO saw the MRO weekly\./);
   assert.ok(!c.includes('REAL NAME'));
-  assert.deepStrictEqual(Panel.PRESETS.reviewingOfficer, { targetId: null, tasks: ['draftSectionK'], notes: true });
+  assert.strictEqual(Panel.PRESETS.reviewingOfficer, undefined);
 });
 
 test('Section B and C helpers send only what the RS typed', () => {
@@ -171,13 +191,14 @@ test('Section B and C helpers send only what the RS typed', () => {
 test('PRESETS mount the new panels on the right fields', () => {
   assert.deepStrictEqual(Panel.PRESETS.sectionB, { targetId: 'sectionBCTextB', tasks: ['reviewSectionB', 'draftSectionB'] });
   assert.deepStrictEqual(Panel.PRESETS.sectionC, { targetId: 'sectionBCTextC', tasks: ['reviewSectionC', 'draftSectionC'] });
-  assert.deepStrictEqual(Panel.PRESETS.review, { targetId: null, tasks: ['checkConsistency'] });
+  assert.strictEqual(Panel.PRESETS.review, undefined);
   assert.strictEqual(Panel.TASK_LABELS.checkConsistency, 'Check consistency with GunnyBot');
   assert.strictEqual(Panel.TASK_LABELS.draftSectionB, 'Draft Section B with GunnyBot');
   assert.strictEqual(Panel.TASK_LABELS.reviewSectionB, 'Proofread Section B');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(html, /data-assistant-panel="review"/);
-  assert.match(html, /data-assistant-panel="reviewingOfficer"/);
+  // The page panels moved into the header menus; only the four field menus remain.
+  assert.ok(!/data-assistant-panel="(start|review|reviewingOfficer)"/.test(html));
+  ['justification', 'sectionI'].forEach((n) => assert.match(html, new RegExp('data-assistant-panel="' + n + '"')));
   assert.match(fs.readFileSync(path.join(root, 'js', 'sectionBC.js'), 'utf8'), /'data-assistant-panel', 'section' \+ section/);
 });
 

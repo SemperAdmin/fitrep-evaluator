@@ -1,16 +1,21 @@
 /**
- * Assistant panel. Optional GenAI.mil help in two places: the justification
- * dialog (Proofread, Rewrite justification) and the Section I card
- * (Proofread, Draft Section I). Governed by CHARTER-AMENDMENT-001.md.
+ * GunnyBot. Optional GenAI.mil help, in the header and at the fields.
  *
- * Off loopback the panel shows how to set up the local helper and does
- * nothing else. On loopback it holds the user's key in memory only, screens
- * every outbound text, shows the answer as
- * plain text, and puts it in the field only when the user clicks Insert.
+ * In the header (js/headerMenus.js): Settings > GunnyBot holds the setup steps
+ * or the key and model; the GunnyBot menu opens the consistency check and the
+ * Reviewing Officer Section K helper in a dialog. At the fields (justification,
+ * Section B, Section C, Section I) a compact "GunnyBot" menu lists that field's
+ * tasks, and a small answer area below the field shows the answer with Insert
+ * and Stop. Governed by CHARTER-AMENDMENT-001.md.
+ *
+ * Off loopback only the setup steps exist, and a task opens Settings with a
+ * one-line reason. On loopback the key is held in memory only, every outbound
+ * text is screened, the answer is shown as plain text (textContent), and it
+ * goes in a field only when the user clicks Insert. One request at a time.
  *
  * No storage, no clipboard writes (charter 4.c and 4.e), no innerHTML.
  * Load order: config.js, keyring.js, localHost.js, securityScan.js,
- * prompts.js, client.js, then this file.
+ * prompts.js, client.js, then this file (after js/headerMenus.js).
  */
 /* global module, require, selectedDirectedComments, directedCommentsData, directedComments */
 (function () {
@@ -23,21 +28,16 @@
   const Prompts = isNode ? require('./prompts.js') : window.FitrepPrompts;
   const Client = isNode ? require('./client.js') : window.FitrepAssistant;
 
-  const NOTICE =
-    'Synthetic data only, under this tool\'s charter. Do not enter real names, IDs or PHI. ' +
-    '(GenAI.mil itself is authorized for CUI and PII, not PHI.)';
+  // The one short notice, in Settings > GunnyBot and at the top of every answer.
+  const NOTICE = 'Advisory. GenAI.mil: CUI and PII authorized, not PHI. Synthetic data only.';
 
-  const START_READY =
-    'Set your key here before you start, or later in either GunnyBot panel. The same key works in the ' +
-    'justification dialog (Proofread, Rewrite) and on the Section I card (Proofread, Draft) for as long as this tab stays open.';
-  const NEED_KEY =
-    'No GenAI.mil key in this tab. Set it in the GunnyBot panel on the main page before you start an evaluation.';
-  const START_SETUP_LEAD =
-    'Using GunnyBot? Set it up before you start. Your evaluation lives only in this tab and cannot move ' +
-    'to the helper tab later, so start the evaluation in the helper tab.';
-  const LATE_SETUP_LEAD =
-    'GunnyBot works only in the helper tab. This evaluation stays in this tab, so using GunnyBot now means ' +
-    'starting over there. Next time, set it up from the start page first.';
+  const NEED_KEY = 'No GenAI.mil key in this tab. Add your key here to use GunnyBot.';
+  const NOT_HELPER =
+    'GunnyBot works only in the helper tab. Set it up here, then start your evaluation in the helper tab.';
+  const SETUP_LEAD =
+    'Your evaluation lives only in the tab where you started it and cannot move to the helper tab later, ' +
+    'so set up GunnyBot first and start the evaluation in the helper tab.';
+  const BUSY = 'Another GunnyBot request is running. Wait for it or press Stop.';
 
   const TASK_LABELS = {
     proofread: 'Proofread with GunnyBot',
@@ -63,23 +63,36 @@
     '(item 3) is yours alone and is never computed or suggested here. There is no field to insert into: select the ' +
     'answer and copy it yourself.';
 
-  // Where each panel sits, which field Insert writes to, and its tasks.
+  // The four fields that carry a GunnyBot menu: where Insert writes and the
+  // tasks the menu lists.
   const PRESETS = {
-    start: { targetId: null, tasks: [] },
     justification: { targetId: 'justificationText', tasks: ['proofread', 'rewrite'] },
     sectionI: { targetId: 'sectionITextarea', tasks: ['reviewSectionI', 'draft', 'checkConsistency'] },
     sectionB: { targetId: 'sectionBCTextB', tasks: ['reviewSectionB', 'draftSectionB'] },
-    sectionC: { targetId: 'sectionBCTextC', tasks: ['reviewSectionC', 'draftSectionC'] },
-    review: { targetId: null, tasks: ['checkConsistency'] },
-    reviewingOfficer: { targetId: null, tasks: ['draftSectionK'], notes: true }
+    sectionC: { targetId: 'sectionBCTextC', tasks: ['reviewSectionC', 'draftSectionC'] }
   };
 
-  // Shared by every panel on the page: a key or model set in one panel shows
-  // in the others, so a user who sets GunnyBot up on the start page finds it
-  // ready in the justification dialog and on Section I.
-  const shared = { model: Client.DEFAULT_MODEL, models: [Client.DEFAULT_MODEL] };
-  const listeners = [];
-  function notifyAll() { listeners.forEach(function (f) { f(); }); }
+  // Short names for the field menus (the field already says which section).
+  const MENU_LABELS = {
+    proofread: 'Proofread',
+    rewrite: 'Rewrite',
+    reviewSectionI: 'Review',
+    draft: 'Draft',
+    checkConsistency: 'Check consistency',
+    reviewSectionB: 'Proofread',
+    draftSectionB: 'Draft',
+    reviewSectionC: 'Proofread',
+    draftSectionC: 'Draft'
+  };
+
+  // Shared by every menu, dialog and answer on the page: one key, one model,
+  // and one request at a time.
+  const shared = { model: Client.DEFAULT_MODEL, models: [Client.DEFAULT_MODEL], busy: false };
+  let listeners = [];
+  function notifyAll() {
+    listeners = listeners.filter(function (l) { return l.node.isConnected; });
+    listeners.forEach(function (l) { l.refresh(); });
+  }
 
   /**
    * Fill a directed-comment template with the user's entries.
@@ -215,6 +228,7 @@
     return ctx;
   }
 
+
   // ---- DOM ------------------------------------------------------------
 
   function el(tag, attrs, children) {
@@ -227,8 +241,8 @@
     return node;
   }
 
-  function button(text, onClick) {
-    const b = el('button', { type: 'button', class: 'assistant-btn', text: text });
+  function button(text, onClick, cls) {
+    const b = el('button', { type: 'button', class: cls || 'assistant-btn', text: text });
     b.addEventListener('click', onClick);
     return b;
   }
@@ -243,6 +257,25 @@
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
+  }
+
+  function isLocal() {
+    return LocalHost.isLoopback(window.location.hostname);
+  }
+
+  /**
+   * Why GunnyBot cannot run right now, or '' when it can.
+   * @returns {string} A one-line reason.
+   */
+  function notReadyReason() {
+    if (!isLocal()) return NOT_HELPER;
+    if (!Keyring.hasKey()) return NEED_KEY;
+    return '';
+  }
+
+  function openGunnySettings(reason) {
+    const M = window.FitrepMenus;
+    if (M && typeof M.openSettings === 'function') M.openSettings('gunnybot', reason);
   }
 
   // Setup steps, shown off loopback. Port of ask-portal-setup.tsx from the
@@ -275,118 +308,23 @@
       el('li', { text: 'A new tab opens at ' + LocalHost.HOST_DEFAULT_ORIGIN + '. Use the app in that tab, and keep the helper window open. Closing the window stops the helper.' })
     ]);
     return el('div', { class: 'assistant-setup' }, [
-      el('p', { class: 'assistant-notice', text: lead }),
+      el('p', { class: 'assistant-lead', text: lead }),
       el('p', { text: 'GenAI.mil only answers through a small helper running on your own computer. You set it up once. It needs Python 3.9 or later, and Anaconda counts. Check with your command before you run it.' }),
       steps,
       el('p', { text: 'Your work in this tab is not carried over to the ' + LocalHost.HOST_DEFAULT_ORIGIN + ' tab. If GenAI.mil says your key is locked, open the unlock link it gives and sign in with your CAC.' })
     ]);
   }
 
-  function buildControls(preset) {
-    const notesBox = preset.notes
-      ? el('textarea', { class: 'assistant-input assistant-notes', rows: '6', 'aria-label': 'Reviewing Officer notes (not stored)' })
-      : null;
-    const target = function () { return notesBox || document.getElementById(preset.targetId); };
-    let controller = null;
-    let busy = false;
-    let lastOutput = '';
-    let confirmedContent = null;
-
-    const keyInput = el('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'GenAI.mil key', class: 'assistant-input' });
+  // The key field and model picker (helper tab only). The key lives in the
+  // Keyring, in memory, and is never written anywhere.
+  function buildKeyControls() {
+    const keyInput = el('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'GenAI.mil key', class: 'assistant-input', id: 'gunnyKeyInput' });
     const keyStatus = el('span', { class: 'assistant-status' });
-    const keyLabel = el('label', { text: 'Your GenAI.mil key (held in memory only, never stored)' });
-    const needKey = el('p', { class: 'assistant-status', text: NEED_KEY });
+    const keyLabel = el('label', { text: 'Your GenAI.mil key (held in memory only, never stored)', for: 'gunnyKeyInput' });
     const modelSel = el('select', { 'aria-label': 'Model', class: 'assistant-input' }, [
       el('option', { value: Client.DEFAULT_MODEL, text: Client.DEFAULT_MODEL })
     ]);
     const status = el('div', { class: 'assistant-status', role: 'status', 'aria-live': 'polite' });
-    const output = el('div', { class: 'assistant-output', 'aria-label': 'GunnyBot answer' });
-    const insertBtn = button('Insert into field (replaces its text)', function () {
-      const t = target();
-      if (!t || lastOutput === '') return;
-      t.value = lastOutput;
-      t.dispatchEvent(new Event('input', { bubbles: true }));
-      status.textContent = 'Inserted. Review and edit it before you continue.';
-      insertBtn.hidden = true;
-    });
-    insertBtn.hidden = true;
-    const selectBtn = button('Select answer (then press Ctrl+C to copy)', function () { selectNodeText(output); });
-    selectBtn.hidden = true;
-    const stopBtn = button('Stop', function () { if (controller) controller.abort(); });
-    stopBtn.hidden = true;
-    const taskBtns = [];
-
-    function syncModels() {
-      const have = Array.prototype.map.call(modelSel.options, function (o) { return o.value; });
-      if (have.join(',') !== shared.models.join(',')) {
-        modelSel.textContent = '';
-        shared.models.forEach(function (id) { modelSel.appendChild(el('option', { value: id, text: id })); });
-      }
-      modelSel.value = shared.model;
-    }
-
-    function refresh() {
-      const has = Keyring.hasKey();
-      keyStatus.textContent = has ? 'Key held in memory for this tab.' : 'No key set.';
-      // With a key held, show only its status and Forget key. The field and
-      // Use key come back after Forget key.
-      keyLabel.hidden = has;
-      keyInput.hidden = has;
-      setKeyBtn.hidden = has;
-      forgetBtn.hidden = !has;
-      syncModels();
-      taskBtns.forEach(function (b) { b.disabled = busy || !Keyring.hasKey(); });
-      needKey.hidden = has;
-      stopBtn.hidden = !busy;
-    }
-
-    function run(task) {
-      if (busy || !Keyring.hasKey()) return;
-      insertBtn.hidden = true;
-      selectBtn.hidden = true;
-      output.textContent = '';
-      lastOutput = '';
-      const ctx = pageContext(task, target());
-      const needsMarks = task === 'draft' || task === 'checkConsistency';
-      const hasBody = needsMarks ? ctx.results.length > 0 : ctx.text !== '';
-      if (!hasBody) { status.textContent = 'Nothing to send yet. Enter some text first.'; return; }
-      const content = buildUserContent(task, ctx);
-      const verdict = Scan.scanForSensitiveData(content);
-      if (verdict.blocked) { status.textContent = verdict.message; return; }
-      if (verdict.warn && confirmedContent !== content) {
-        confirmedContent = content;
-        status.textContent = verdict.message;
-        return;
-      }
-      confirmedContent = null;
-      busy = true;
-      controller = new AbortController();
-      status.textContent = 'Asking GenAI.mil...';
-      refresh();
-      // One attempt. No automatic retry: a completion bills STARK credits.
-      Client.chat({
-        apiKey: Keyring.getKey(),
-        model: shared.model,
-        messages: buildMessages(task, content),
-        signal: controller.signal
-      }).then(function (r) {
-        if (r.ok) {
-          lastOutput = r.text;
-          output.textContent = r.text;
-          status.textContent = 'Done. Advisory only. Check it against MCO 1610.7B.';
-          insertBtn.hidden = INSERT_TASKS.indexOf(task) === -1;
-          selectBtn.hidden = !preset.notes;
-        } else {
-          status.textContent = r.error;
-        }
-      }).catch(function (err) {
-        status.textContent = err && err.name === 'AbortError' ? 'Stopped.' : 'The request failed.';
-      }).then(function () {
-        busy = false;
-        controller = null;
-        refresh();
-      });
-    }
 
     const setKeyBtn = button('Use key', function () {
       if (keyInput.value.trim() === '') { keyStatus.textContent = 'Enter a key first.'; return; }
@@ -397,11 +335,6 @@
     const forgetBtn = button('Forget key', function () {
       Keyring.clearKey();
       keyInput.value = '';
-      lastOutput = '';
-      output.textContent = '';
-      insertBtn.hidden = true;
-      selectBtn.hidden = true;
-      if (notesBox) notesBox.value = '';
       notifyAll();
     });
     const loadBtn = button('Load models', function () {
@@ -415,73 +348,246 @@
         notifyAll();
       });
     });
-
     modelSel.addEventListener('change', function () { shared.model = modelSel.value; notifyAll(); });
-    preset.tasks.forEach(function (task) {
-      taskBtns.push(button(TASK_LABELS[task], function () { run(task); }));
-    });
-    listeners.push(refresh);
-    refresh();
-
     keyInput.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); setKeyBtn.click(); }
     });
 
-    const common = [
+    const box = el('div', { class: 'assistant-controls' }, [
       keyLabel,
       keyInput,
       el('div', { class: 'assistant-row' }, [setKeyBtn, forgetBtn, keyStatus]),
       el('label', { text: 'Model' }),
-      el('div', { class: 'assistant-row' }, [modelSel, loadBtn])
-    ];
-    if (preset.tasks.length === 0) {
-      // Start page: key and model only. The task buttons live with the fields.
-      return el('div', { class: 'assistant-controls' }, common.concat([
-        el('p', { class: 'assistant-status', text: START_READY }),
-        status
-      ]));
+      el('div', { class: 'assistant-row' }, [modelSel, loadBtn]),
+      status
+    ]);
+
+    function refresh() {
+      const has = Keyring.hasKey();
+      keyStatus.textContent = has ? 'Key held in memory for this tab.' : 'No key set.';
+      keyLabel.hidden = has;
+      keyInput.hidden = has;
+      setKeyBtn.hidden = has;
+      forgetBtn.hidden = !has;
+      const have = Array.prototype.map.call(modelSel.options, function (o) { return o.value; });
+      if (have.join(',') !== shared.models.join(',')) {
+        modelSel.textContent = '';
+        shared.models.forEach(function (id) { modelSel.appendChild(el('option', { value: id, text: id })); });
+      }
+      modelSel.value = shared.model;
     }
-    // Inside the evaluation: task buttons only. The key and model are set
-    // once, in the GunnyBot panel on the main page.
-    const lead = notesBox
-      ? [el('p', { class: 'assistant-notice', text: K_NOTE }), el('label', { text: 'Your notes for Section K (not stored)' }), notesBox]
-      : [];
-    return el('div', { class: 'assistant-controls' }, lead.concat([
-      needKey,
-      el('div', { class: 'assistant-row' }, taskBtns.concat([stopBtn])),
-      status,
-      output,
-      insertBtn,
-      selectBtn
-    ]));
+    listeners.push({ node: box, refresh: refresh });
+    refresh();
+    return box;
   }
 
   /**
-   * Build one panel.
-   * @param {{targetId: string, tasks: string[]}} preset The field and tasks.
-   * @returns {HTMLElement} The panel element.
+   * The GunnyBot tab of Settings: one short notice, then the setup steps (not
+   * on the helper) or the key field and model picker (on the helper).
+   * @returns {HTMLElement} The pane.
    */
-  function buildPanel(preset) {
-    const local = LocalHost.isLoopback(window.location.hostname);
-    const isStart = preset.tasks.length === 0;
-    const title = isStart ? 'GunnyBot (optional): set it up before you start'
-      : preset.notes ? 'RO: draft Section K comments with GunnyBot (optional, GenAI.mil)'
-      : 'GunnyBot (optional, GenAI.mil)';
-    return el('details', { class: 'assistant-panel' }, [
-      el('summary', { text: title }),
+  function buildSettingsPane() {
+    return el('div', { class: 'assistant-settings' }, [
       el('p', { class: 'assistant-notice', text: NOTICE }),
-      local ? buildControls(preset) : buildSetup(isStart ? START_SETUP_LEAD : LATE_SETUP_LEAD)
+      isLocal() ? buildKeyControls() : buildSetup(SETUP_LEAD)
     ]);
   }
 
   /**
-   * Put a panel in each element marked data-assistant-panel.
+   * An answer area: the notice, a status line, the plain-text answer, and
+   * Insert (when the task writes to a field), Select answer (when it does
+   * not) and Stop. Starts hidden; run() shows it.
+   * @param {{target: function(): (HTMLElement|null)}} opts Where Insert writes.
+   * @returns {{root: HTMLElement, run: function(string): void, clear: function}} The area.
+   */
+  function createAnswerArea(opts) {
+    let controller = null;
+    let lastOutput = '';
+    let confirmedContent = null;
+    const status = el('div', { class: 'assistant-status', role: 'status', 'aria-live': 'polite' });
+    const output = el('div', { class: 'assistant-output', 'aria-label': 'GunnyBot answer' });
+    const insertBtn = button('Insert (replaces the field’s text)', function () {
+      const t = opts.target();
+      if (!t || lastOutput === '') return;
+      t.value = lastOutput;
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+      status.textContent = 'Inserted. Review and edit it before you continue.';
+      insertBtn.hidden = true;
+    });
+    const selectBtn = button('Select answer (then Ctrl+C to copy)', function () { selectNodeText(output); });
+    const stopBtn = button('Stop', function () { if (controller) controller.abort(); });
+    insertBtn.hidden = true;
+    selectBtn.hidden = true;
+    stopBtn.hidden = true;
+    const root = el('div', { class: 'assistant-answer' }, [
+      el('p', { class: 'assistant-notice', text: NOTICE }),
+      status,
+      output,
+      el('div', { class: 'assistant-row' }, [insertBtn, selectBtn, stopBtn])
+    ]);
+    root.hidden = true;
+
+    function clear() {
+      lastOutput = '';
+      output.textContent = '';
+      status.textContent = '';
+      insertBtn.hidden = true;
+      selectBtn.hidden = true;
+      root.hidden = true;
+    }
+
+    function run(task) {
+      root.hidden = false;
+      if (shared.busy) { status.textContent = BUSY; return; }
+      const why = notReadyReason();
+      if (why) { status.textContent = why; return; }
+      insertBtn.hidden = true;
+      selectBtn.hidden = true;
+      output.textContent = '';
+      lastOutput = '';
+      const ctx = pageContext(task, opts.target());
+      const needsMarks = task === 'draft' || task === 'checkConsistency';
+      const hasBody = needsMarks ? ctx.results.length > 0 : ctx.text !== '';
+      if (!hasBody) { status.textContent = 'Nothing to send yet. Enter some text first.'; return; }
+      const content = buildUserContent(task, ctx);
+      const verdict = Scan.scanForSensitiveData(content);
+      if (verdict.blocked) { status.textContent = verdict.message; return; }
+      if (verdict.warn && confirmedContent !== content) {
+        confirmedContent = content;
+        status.textContent = verdict.message;
+        return;
+      }
+      confirmedContent = null;
+      shared.busy = true;
+      controller = new AbortController();
+      stopBtn.hidden = false;
+      status.textContent = 'Asking GenAI.mil...';
+      // One attempt. No automatic retry: a completion bills STARK credits.
+      Client.chat({
+        apiKey: Keyring.getKey(),
+        model: shared.model,
+        messages: buildMessages(task, content),
+        signal: controller.signal
+      }).then(function (r) {
+        if (r.ok) {
+          lastOutput = r.text;
+          output.textContent = r.text;
+          status.textContent = 'Done. Advisory only. Check it against MCO 1610.7B.';
+          const canInsert = INSERT_TASKS.indexOf(task) !== -1;
+          insertBtn.hidden = !canInsert;
+          selectBtn.hidden = canInsert;
+        } else {
+          status.textContent = r.error;
+        }
+      }).catch(function (err) {
+        status.textContent = err && err.name === 'AbortError' ? 'Stopped.' : 'The request failed.';
+      }).then(function () {
+        shared.busy = false;
+        controller = null;
+        stopBtn.hidden = true;
+      });
+    }
+    return { root: root, run: run, clear: clear };
+  }
+
+  /**
+   * Mount a compact "GunnyBot" menu and its answer area at one host.
+   * @param {HTMLElement} host The [data-assistant-panel] element.
+   * @param {string} name The preset name.
+   * @returns {void}
+   */
+  function mountOne(host, name) {
+    const preset = PRESETS[name];
+    const M = window.FitrepMenus;
+    if (!preset || !M) return;
+    const answer = createAnswerArea({ target: function () { return document.getElementById(preset.targetId); } });
+    const menu = M.createMenu({
+      id: 'gunny-' + name,
+      label: 'GunnyBot',
+      icon: 'bot',
+      className: 'hm--field',
+      ariaLabel: 'GunnyBot, optional help for this field',
+      getItems: function () {
+        return preset.tasks.map(function (task) {
+          return {
+            id: task,
+            label: MENU_LABELS[task],
+            icon: INSERT_TASKS.indexOf(task) !== -1 ? 'pen' : 'search',
+            title: TASK_LABELS[task],
+            run: function () {
+              const why = notReadyReason();
+              if (why) { openGunnySettings(why); return; }
+              answer.run(task);
+            }
+          };
+        });
+      }
+    });
+    host.classList.add('assistant-inline');
+    host.appendChild(menu.root);
+    host.appendChild(answer.root);
+  }
+
+  /**
+   * A dialog with an answer area and its own Run button, for the header tasks.
+   * @param {{title: string, lead: string, task: string, runLabel: string, notes?: boolean, autoRun?: boolean}} cfg The dialog.
+   * @returns {void}
+   */
+  function openTaskDialog(cfg) {
+    const why = notReadyReason();
+    if (why) { openGunnySettings(why); return; }
+    const M = window.FitrepMenus;
+    if (!M) return;
+    let notesBox = null;
+    const answer = createAnswerArea({ target: function () { return notesBox; } });
+    M.openDialog({
+      title: cfg.title,
+      className: 'hm-dialog--wide',
+      onClose: function () { if (notesBox) notesBox.value = ''; answer.clear(); },
+      build: function (body) {
+        body.appendChild(el('p', { class: 'assistant-lead', text: cfg.lead }));
+        if (cfg.notes) {
+          body.appendChild(el('label', { text: 'Your notes for Section K (not stored)', for: 'gunnyNotes' }));
+          notesBox = el('textarea', { class: 'assistant-input assistant-notes', rows: '6', id: 'gunnyNotes', 'aria-label': 'Reviewing Officer notes (not stored)' });
+          body.appendChild(notesBox);
+        }
+        body.appendChild(el('div', { class: 'assistant-row' }, [button(cfg.runLabel, function () { answer.run(cfg.task); })]));
+        body.appendChild(answer.root);
+        if (cfg.autoRun) answer.run(cfg.task);
+      },
+      initialFocus: cfg.notes ? '#gunnyNotes' : '.assistant-btn'
+    });
+  }
+
+  /**
+   * Header GunnyBot > Check consistency: run the check and show the answer.
+   * @returns {void}
+   */
+  function openConsistencyDialog() {
+    openTaskDialog({
+      title: 'Check consistency',
+      lead: 'Compares your marks, directed comments and Sections B, C and I for contradictions. Advisory only.',
+      task: 'checkConsistency',
+      runLabel: 'Check consistency',
+      autoRun: true
+    });
+  }
+
+  /**
+   * Header GunnyBot > RO: draft Section K, with the RO's own notes.
+   * @returns {void}
+   */
+  function openSectionKDialog() {
+    openTaskDialog({ title: 'RO: draft Section K', lead: K_NOTE, task: 'draftSectionK', runLabel: 'Draft Section K', notes: true });
+  }
+
+  /**
+   * Put a GunnyBot menu at each element marked data-assistant-panel.
    * @returns {void}
    */
   function mountAll() {
     document.querySelectorAll('[data-assistant-panel]').forEach(function (host) {
-      const preset = PRESETS[host.getAttribute('data-assistant-panel')];
-      if (preset && host.childElementCount === 0) host.appendChild(buildPanel(preset));
+      if (host.childElementCount === 0) mountOne(host, host.getAttribute('data-assistant-panel'));
     });
   }
 
@@ -490,10 +596,15 @@
     buildUserContent: buildUserContent,
     buildMessages: buildMessages,
     mountAll: mountAll,
+    buildSettingsPane: buildSettingsPane,
+    openConsistencyDialog: openConsistencyDialog,
+    openSectionKDialog: openSectionKDialog,
+    notReadyReason: notReadyReason,
     PRESETS: PRESETS,
+    MENU_LABELS: MENU_LABELS,
     TASK_LABELS: TASK_LABELS,
     K_NOTE: K_NOTE,
-    START_SETUP_LEAD: START_SETUP_LEAD,
+    SETUP_LEAD: SETUP_LEAD,
     NOTICE: NOTICE
   };
 
