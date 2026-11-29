@@ -351,6 +351,9 @@ function resetEvaluation() {
         generatedSectionI = '';
         currentGenerationStyle = 'scaffold';
 
+        // The saved draft is part of "all progress": clear it so a reload starts clean.
+        try { if (window.FitrepDraft) window.FitrepDraft.clear(); } catch (_) { if (typeof logError === 'function') logError(_); }
+
         location.reload();
     }
 }

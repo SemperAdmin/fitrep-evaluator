@@ -44,24 +44,31 @@ This Application does **not** automatically collect:
 
 ## 4. Storage and Data Retention
 
-### 4.1 In-Memory Storage Only
+### 4.1 Local Draft on Your Device
 
-All information you enter into this Application is stored **in your browser's memory only** during your active session. No data is:
+While you work, the Application keeps your evaluation in progress in your browser's memory and saves a copy of it in your browser's local storage, under one key, `fitrep.draft.v1`. The copy holds what you entered (setup details, marks and justifications, directed comments, Section I text) and where you are in the evaluation. It stays on your device, in this browser. No data is:
 
 - Sent to any server
-- Persisted to local storage (localStorage, sessionStorage, IndexedDB)
+- Written to any other local storage key, sessionStorage, IndexedDB or cookies
 - Backed up to cloud services
-- Retained after you close the browser tab or reload the page
+- Saved with your GenAI.mil key, which is never stored
 
-### 4.2 Session Termination
+The saved draft is the only data the Application keeps. It is described in CHARTER-AMENDMENT-002.md.
 
-Your data is automatically deleted when:
+### 4.1.1 Download and Load
 
-- You close the browser tab
-- You reload the page
-- You close your browser
+You may click "Download my work (.json)" to save the same data as a file, and "Load from file" to read such a file back. Both happen in your browser and nothing is sent anywhere. The downloaded file goes where you put it, and protecting it is your responsibility. Use synthetic data only.
 
-**No archive, export, or recovery mechanism exists.** This is intentional. The Application does not retain or transmit user inputs.
+### 4.2 How to Delete Your Data
+
+The saved draft stays until you remove it. To delete it:
+
+- Click "Discard" on the resume banner or "Clear saved draft" on the first page
+- Or clear this site's data in your browser's settings
+
+Any file you downloaded is outside the Application. Delete it yourself.
+
+The Application does not transmit your inputs and keeps no copy anywhere but your device.
 
 ## 5. How We Use Information
 
@@ -107,19 +114,19 @@ When you press Proofread with GunnyBot, Rewrite with GunnyBot, or Draft Section 
 
 ### 7.1 Right to Access
 
-Because the Application stores no persistent data, there is no data to access, retrieve, or export. Your session data exists only in memory and is deleted upon session termination.
+The Application holds no data about you on any server. The draft on your device is yours: you can view it in the Application, download it as a file, or clear it.
 
 ### 7.2 Right to Deletion
 
-Your session data is automatically deleted when your session ends. No action is required.
+Click "Clear saved draft" or "Discard", or clear this site's data in your browser. Nothing is held anywhere else.
 
 ### 7.3 Right to Correction
 
-Because data is not persisted, correction is not applicable. You may re-enter corrected information in a new session.
+Edit your evaluation in the Application, or load a corrected file. Nothing is held anywhere else.
 
 ### 7.4 Right to Opt-Out
 
-All data collection and persistence mechanisms (localStorage, sessionStorage, fetch, analytics) are disabled by default and cannot be enabled by users.
+All data collection mechanisms (sessionStorage, IndexedDB, cookies, fetch, analytics) are disabled and cannot be enabled by users. The one exception is the local draft in 4.1, which you can clear at any time.
 
 ## 8. Synthetic Data Requirement
 
@@ -144,7 +151,7 @@ Because no data is transmitted over the network, there is no in-transit encrypti
 The Application enforces the following security controls at the browser level:
 
 - Network calls (fetch, XMLHttpRequest) are blocked
-- localStorage and sessionStorage writes are blocked
+- localStorage writes are blocked except the single draft key `fitrep.draft.v1`; sessionStorage writes are blocked
 - IndexedDB and cookie writes are blocked
 - No external scripts or third-party code is loaded
 

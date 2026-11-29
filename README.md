@@ -21,7 +21,7 @@ Open the live site in a current browser. No account or CAC is needed. Acknowledg
 
 Use synthetic data only. Do not enter real names, EDIPIs, email addresses, ranks tied to identifiable people, real dates of rank, real evaluation periods or real performance text. This tool does not produce official Fitness Reports, and its output is not to be submitted up the chain of command.
 
-Nothing is saved. Closing or reloading the page discards everything you entered.
+Your work in progress is saved on this device, in this browser's local storage, as you go, so a reload or a closed tab does not lose it. When you return, the first page offers to resume it or discard it. You can also download your work as a `.json` file and load it back later, and clear the saved draft at any time. Nothing is sent anywhere. The GenAI.mil key is never saved. The terms are in [CHARTER-AMENDMENT-002.md](CHARTER-AMENDMENT-002.md).
 
 ## GunnyBot (optional assistant)
 
@@ -32,7 +32,7 @@ Rules: synthetic data only, as the disclaimers say. The Marine name and evaluato
 ## Privacy and security
 
 - Nothing you enter leaves the browser. The app makes no network requests; its configuration (`js/config.js`) disables them outright. The one exception is GunnyBot, the optional assistant below, which works only when the page is served from your own computer (see [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md)). On the cloud.gov and GitHub Pages copies nothing talks to any network.
-- Nothing is stored in the browser: no local or session storage, IndexedDB or cookies. Even the theme choice is not remembered.
+- The browser stores one thing: the draft of your evaluation, under the single local-storage key `fitrep.draft.v1` (see [CHARTER-AMENDMENT-002.md](CHARTER-AMENDMENT-002.md)). It stays on your device and you can clear it in the app. No other local or session storage, IndexedDB or cookies are used. Even the theme choice is not remembered.
 - The Content Security Policy in `index.html` is `default-src 'self'; object-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'`, so the page loads nothing from other sites and cannot connect elsewhere.
 - One link leaves the app, and only if you select it: **Feedback** opens an external form in a new tab that needs a .mil network. No data is sent from the app to it.
 - The hosting platforms (cloud.gov and GitHub Pages) keep standard web server access logs, such as IP address, time, requested page and browser type, for operations and security. Semper Admin does not add tracking of its own.

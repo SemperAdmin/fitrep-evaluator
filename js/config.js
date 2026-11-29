@@ -9,8 +9,11 @@
  *
  * AMENDED under CHARTER-AMENDMENT-001.md: when, and only when, the page is
  * served from loopback, the fetch guard lets through exactly two same-origin
- * calls to the local helper. Every other fetch is blocked as before. The
- * storage guard is unchanged.
+ * calls to the local helper. Every other fetch is blocked as before.
+ *
+ * AMENDED under CHARTER-AMENDMENT-002.md: the storage guard lets through
+ * exactly one localStorage key, 'fitrep.draft.v1', for save and resume on
+ * this device. Every other key and sessionStorage stay blocked.
  */
 (function () {
   'use strict';
@@ -36,14 +39,27 @@
     ])
   };
 
-  // Persistence policy - in-memory only
+  // Persistence policy - CHARTER-AMENDMENT-002.md permits exactly one
+  // localStorage key (the in-progress draft). Nothing else is stored.
+  const DRAFT_STORAGE_KEY = 'fitrep.draft.v1';
   const PERSISTENCE_POLICY = {
     localStorage: false,
+    localStorageAllowedKeys: Object.freeze([DRAFT_STORAGE_KEY]),
     sessionStorage: false,
     indexedDB: false,
     cookies: false,
-    inMemoryOnly: true
+    inMemoryOnly: false
   };
+
+  // True only for the one permitted key on localStorage itself (not
+  // sessionStorage, not another Storage object).
+  function isDraftWrite(storage, key) {
+    try {
+      return String(key) === DRAFT_STORAGE_KEY && storage === window.localStorage;
+    } catch (e) {
+      return false;
+    }
+  }
 
   // True when the page itself is served from this computer.
   function isLoopbackHost(hostname) {
@@ -121,19 +137,26 @@
       window.__POC_FETCH_BLOCKED__ = true;
     }
 
-    // Defensive guard - block localStorage writes. This is a tripwire, not a
-    // security boundary: it catches accidental use by this app's own code, but
-    // code that captured Storage.prototype first, or any other script on the
-    // page, can bypass it. A later change will intentionally allow a single
-    // localStorage key for save/resume.
+    // Defensive guard - block storage writes and removals except the one
+    // draft key on localStorage (CHARTER-AMENDMENT-002.md). This is a
+    // tripwire, not a security boundary: it catches accidental use by this
+    // app's own code, but code that captured Storage.prototype first, or any
+    // other script on the page, can bypass it.
     try {
       const origSetItem = Storage.prototype.setItem;
-      Storage.prototype.setItem = function pocBlockedSetItem(key, value) {
-        console.error('[poc-guard] Storage.setItem blocked. Key:', key);
+      const origRemoveItem = Storage.prototype.removeItem;
+      Storage.prototype.setItem = function pocGuardedSetItem(key, value) {
+        if (isDraftWrite(this, key)) return origSetItem.call(this, DRAFT_STORAGE_KEY, value);
+        console.error('[poc-guard] Storage.setItem blocked. Key:', String(key));
+        throw new Error('Persistent storage is prohibited in PoC mode. See PoC-CHARTER.md paragraph 4.');
+      };
+      Storage.prototype.removeItem = function pocGuardedRemoveItem(key) {
+        if (isDraftWrite(this, key)) return origRemoveItem.call(this, DRAFT_STORAGE_KEY);
+        console.error('[poc-guard] Storage.removeItem blocked. Key:', String(key));
         throw new Error('Persistent storage is prohibited in PoC mode. See PoC-CHARTER.md paragraph 4.');
       };
     } catch (e) {
-      console.warn('[poc-guard] Could not patch Storage.setItem:', e);
+      console.warn('[poc-guard] Could not patch Storage:', e);
     }
   }
 

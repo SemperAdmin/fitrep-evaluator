@@ -407,6 +407,8 @@
                     <!-- PoC: View RS Dashboard removed. No persistence is allowed in PoC mode. -->
                     <button class="btn btn-export" id="startOverBtn" data-action="reset-evaluation">Start Over</button>
                 </div>
+                <!-- Save and resume (CHARTER-AMENDMENT-002.md). Filled by js/persistence.js. -->
+                <div data-draft-tools="summary"></div>
             </div>
         </div>
     </div>
@@ -585,9 +587,12 @@
             <button class="mode-option-btn" data-action="start-standalone">
                 <div class="mode-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
                 <div class="mode-title">Begin Methodology Walkthrough</div>
-                <div class="mode-description">Run a single evaluation. Use synthetic data only. No data is saved.</div>
+                <div class="mode-description">Run a single evaluation. Use synthetic data only. Your work is saved on this device only, and you can clear it.</div>
             </button>
         </div>
+
+        <!-- Save and resume (CHARTER-AMENDMENT-002.md): resume banner, download, load from file, clear. Filled by js/persistence.js. -->
+        <div data-draft-tools="home"></div>
 
         <!-- GunnyBot: set it up here, before starting. The evaluation lives only in this tab. See CHARTER-AMENDMENT-001.md. -->
         <div data-assistant-panel="start" style="margin-top: 20px; text-align: left;"></div>
@@ -640,6 +645,7 @@
     <script src="js/gunnybot/panel.js"></script>
     <!-- Centralized delegated event wiring loads LAST so all global handlers exist. -->
     <script src="js/eventWiring.js"></script>
+    <script src="js/persistence.js"></script>
 
     <!-- PoC: saveProfileModal, editProfileModal, pendingSyncModal removed under Phase 1. No persistence, no sync, no profile editing. -->
     <!-- PoC: feedback.js script reference removed. External transmission paths are prohibited. -->
