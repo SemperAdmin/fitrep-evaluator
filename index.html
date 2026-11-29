@@ -495,11 +495,15 @@
     <!-- Feedback: static link to DoD MS Forms. Opens in a new tab. No in-app transmission path. -->
     <a href="https://forms.osi.apps.mil/r/k5QWzJDL9P" target="_blank" rel="noopener noreferrer" class="feedback-floating-btn" aria-label="Submit feedback (opens in a new tab)">Feedback</a>
 
-    <!-- PoC Footer: single-line warning body. -->
+    <!-- PoC Footer: one compact line. The full warning opens under Details.
+         legalConsent.js appends the Legal links to .poc-footer__content, on the
+         same line. Feedback lives in the floating button above. -->
     <footer class="poc-footer disclaimer-footer" role="contentinfo">
         <div class="poc-footer__content">
-            <p class="poc-footer__body">Not a system of record. Synthetic data only. Do not enter real Marine names, ranks, EDIPIs, evaluation periods, or narrative text. Not authorized for live personnel data, PII, CUI, or HIPAA-regulated content. Not an official Department of the Navy or U.S. Marine Corps system.</p>
-            <p class="poc-footer__body"><a href="https://forms.osi.apps.mil/r/k5QWzJDL9P" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">Submit Feedback</a></p>
+            <details class="poc-footer__details">
+                <summary class="poc-footer__body">Not a system of record &middot; Synthetic data only &middot; <span class="poc-footer__more">Details</span></summary>
+                <p class="poc-footer__body poc-footer__full">Not a system of record. Synthetic data only. Do not enter real Marine names, ranks, EDIPIs, evaluation periods, or narrative text. Not authorized for live personnel data, PII, CUI, or HIPAA-regulated content. Not an official Department of the Navy or U.S. Marine Corps system.</p>
+            </details>
         </div>
     </footer>
 

@@ -5,7 +5,10 @@
  * a modal acknowledgment gate. The user cannot interact with the methodology
  * aid until the acknowledgment is signed in-session.
  *
- * The persistent top-of-page banner remains visible after acknowledgment.
+ * The top-of-page banner shows on every load and stays after acknowledgment.
+ * The user may close it for the current page load with its close button.
+ * Nothing is stored (storage is blocked by charter), so it returns on reload,
+ * and the acknowledgment gate still runs on every load.
  * Acknowledgment does NOT persist across reloads, by design.
  *
  * Layout: Banner injects as the FIRST CHILD of #stickyChrome so it stacks
@@ -39,6 +42,7 @@
   const BANNER_HTML = `
     <div class="poc-banner" role="banner" aria-label="Synthetic Data Only Warning">
       <span class="poc-banner__title">UNCLASSIFIED &middot; METHODOLOGY AID ONLY &middot; SYNTHETIC DATA ONLY &middot; NOT AN OFFICIAL SYSTEM</span>
+      <button type="button" class="poc-banner__close" aria-label="Hide this banner until the page reloads" title="Hide until reload">&times;</button>
     </div>
   `;
 
@@ -61,6 +65,13 @@
     const wrap = document.createElement('div');
     wrap.innerHTML = BANNER_HTML.trim();
     const bannerEl = wrap.firstChild;
+
+    const closeBtn = bannerEl.querySelector('.poc-banner__close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        if (bannerEl.parentNode) bannerEl.parentNode.removeChild(bannerEl);
+      });
+    }
 
     const stickyChrome = document.getElementById('stickyChrome');
     if (stickyChrome) {

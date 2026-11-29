@@ -36,6 +36,30 @@
   text-transform: uppercase;
 }
 
+/* Close for this page load only. Returns on reload (nothing is stored). */
+.poc-banner__close {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: 0;
+  color: #ffffff;
+  font: 700 16px/1 Arial, Helvetica, sans-serif;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.poc-banner__close:hover,
+.poc-banner__close:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+  outline: 1px solid #ffffff;
+}
+
+.poc-banner {
+  padding-right: 32px;
+}
+
 .poc-banner__ack {
   margin-top: 8px;
   font-weight: 500;
