@@ -45,3 +45,13 @@
 }
 .assistant-steps li { margin-bottom: 12px; }
 .assistant-link { margin-right: 8px; }
+
+/* GunnyBot never prints. It is a drafting aid, not part of the evaluation:
+   the panels on the main page, in the justification dialog and on the
+   Section I card are left out of every printout. */
+@media print {
+  [data-assistant-panel],
+  .assistant-panel {
+    display: none !important;
+  }
+}
