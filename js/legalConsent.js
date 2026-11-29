@@ -56,12 +56,12 @@
     // Create legal links container (centered)
     const linksHtml = `
       <div class="legal-hub-footer">
-        <span style="opacity: 0.9; margin-right: 8px; color: #000000 !important;">Legal:</span>
-        <a href="#" class="legal-link" data-doc="privacy" style="color: #000000 !important;">Privacy</a>
-        <span style="opacity: 0.6; margin: 0 6px; color: #000000 !important;">·</span>
-        <a href="#" class="legal-link" data-doc="terms" style="color: #000000 !important;">Terms</a>
-        <span style="opacity: 0.6; margin: 0 6px; color: #000000 !important;">·</span>
-        <a href="#" class="legal-link" data-doc="disclaimer" style="color: #000000 !important;">Disclaimer</a>
+        <span style="margin-right: 8px;">Legal:</span>
+        <a href="#" class="legal-link" data-doc="privacy" >Privacy</a>
+        <span style="margin: 0 6px;">·</span>
+        <a href="#" class="legal-link" data-doc="terms" >Terms</a>
+        <span style="margin: 0 6px;">·</span>
+        <a href="#" class="legal-link" data-doc="disclaimer" >Disclaimer</a>
       </div>
     `;
 
@@ -453,7 +453,7 @@ For questions, open an issue at https://github.com/SemperAdmin/fitrep-evaluator/
               </button>
             </div>
 
-            <p style="font-size: 11px; color: #666; margin-top: 12px; text-align: center;">
+            <p style="font-size: 11px; color: #444 !important; margin-top: 12px; text-align: center;">
               By clicking "I Accept," you acknowledge you have read the legal documents and agree to use synthetic data only.
             </p>
           </div>

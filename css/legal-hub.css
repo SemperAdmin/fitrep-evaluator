@@ -195,6 +195,15 @@
   position: relative;
 }
 
+/* The consent card is white in both themes, so its text is dark in both. */
+body .tos-modal p,
+body .tos-modal strong,
+body .tos-modal li,
+body .tos-modal span,
+body .tos-modal label,
+body.dark .tos-modal p,
+body.dark .tos-modal strong { color: #1a1a1a; }
+
 .tos-modal-content {
   padding: 32px;
   color: #1a1a1a;
@@ -283,13 +292,13 @@
   text-align: center;
   margin-top: 8px;
   font-size: 12px;
-  color: #000000 !important;
+  color: var(--color-muted-foreground) !important;
 }
 
 .legal-link {
   transition: opacity 0.2s ease;
   white-space: nowrap;
-  color: #000000 !important;
+  color: var(--color-muted-foreground) !important;
   text-decoration: underline;
   cursor: pointer;
   margin: 0 2px;
@@ -319,7 +328,7 @@
 }
 
 .legal-link-inline {
-  color: #1976d2;
+  color: #0d47a1;
   text-decoration: underline;
   cursor: pointer;
   transition: color 0.2s ease;

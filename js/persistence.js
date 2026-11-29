@@ -200,6 +200,12 @@
         if (!(Number.isInteger(nav.currentTraitIndex) && nav.currentTraitIndex >= 0 && nav.currentTraitIndex <= 500)) return fail('The file has an invalid position.');
         if (typeof nav.currentEvaluationLevel !== 'string' || !/^[A-G]$/.test(nav.currentEvaluationLevel)) return fail('The file has an invalid position.');
 
+        // Drafts saved before Sections B and C were removed may carry their
+        // text. Those fields are ignored: this tool no longer has the boxes.
+        var cleanMeta = cleanClone(meta, 0);
+        delete cleanMeta.sectionB;
+        delete cleanMeta.sectionC;
+
         return {
             ok: true,
             state: {
@@ -207,7 +213,7 @@
                 version: VERSION,
                 savedAt: obj.savedAt,
                 step: obj.step,
-                meta: cleanClone(meta, 0),
+                meta: cleanMeta,
                 results: results,
                 directed: { selected: selected, data: data },
                 sectionI: { text: si.text, generated: si.generated, style: si.style === undefined ? 'scaffold' : si.style },
@@ -426,6 +432,8 @@
         var meta = liveMeta();
         clearObject(meta);
         Object.assign(meta, cleanClone(st.meta, 0));
+        delete meta.sectionB;
+        delete meta.sectionC;
         var results = liveResults();
         clearObject(results);
         Object.assign(results, st.results);

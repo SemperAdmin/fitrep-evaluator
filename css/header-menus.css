@@ -52,6 +52,8 @@
   color: var(--color-usmc-scarlet);
   background: color-mix(in srgb, var(--color-usmc-scarlet) 8%, transparent);
 }
+body.dark .hm-trigger:hover,
+body.dark .hm-trigger[aria-expanded="true"] { color: var(--color-foreground); background: var(--color-surface-3); }
 .hm-trigger:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 2px; }
 .hm-trigger .hm-ic svg { width: 16px; height: 16px; display: block; }
 .hm-trigger .hm-ic { color: var(--color-marine-blue); display: inline-flex; }

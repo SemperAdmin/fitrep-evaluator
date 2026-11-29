@@ -1,6 +1,6 @@
 // Keying checklist: what to key into the real form, in form order, limited to
 // what this tool produces. Pure builders (testable in Node) plus a renderer.
-// Order follows the form: B, C, D-H marks, I, then directed comments (which
+// Order follows the form: D-H marks, I, then directed comments (which
 // are entered in Section I).
 
 const KEYING_NOT_IN_TOOL = [
@@ -26,9 +26,6 @@ function buildKeyingChecklist(meta, results, directedItems) {
     const rows = [];
     const text = v => String(v || '').trim();
     const textLines = v => (text(v) ? text(v).split(/\r?\n/).map(l => l.trim()).filter(Boolean) : ['(blank)']);
-
-    rows.push({ key: 'B', label: 'Section B - Billet Description', lines: textLines(m.sectionB) });
-    rows.push({ key: 'C', label: 'Section C - Billet Accomplishments', lines: textLines(m.sectionC) });
 
     const bySection = {};
     Object.keys(results || {}).forEach(k => {

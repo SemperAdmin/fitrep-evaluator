@@ -35,10 +35,30 @@ function sectionIEndSentence(text) {
     return /[.!?]$/.test(t) ? t : t + '.';
 }
 
+const SECTION_I_FACT_MAX = 160;
+
 /**
- * Build the Section I scaffold from RS-entered facts only.
- * Order: mandatory comments (justifications grouped by section, sections and
- * attributes ordered strongest mark first), directed comments in given order,
+ * First sentence of a justification, cut at a word boundary if longer than
+ * SECTION_I_FACT_MAX. A cut sentence ends in an ellipsis, not a full stop.
+ * @param {string} text The RS's justification.
+ * @returns {string} One sentence of the RS's own words.
+ */
+function sectionIKeyFact(text) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    const m = t.match(/^.*?[.!?](?=\s|$)/);
+    const first = m ? m[0] : t;
+    if (first.length <= SECTION_I_FACT_MAX) return sectionIEndSentence(first);
+    const cut = first.slice(0, SECTION_I_FACT_MAX + 1);
+    const at = cut.lastIndexOf(' ');
+    return cut.slice(0, at > 0 ? at : SECTION_I_FACT_MAX).replace(/[\s,;:.-]+$/, '') + '…';
+}
+
+/**
+ * Build a short Section I scaffold from RS-entered facts only.
+ * Order: leading directed comments, then one key fact per section (the first
+ * sentence of the justification for the section's highest-marked attribute,
+ * strongest section first), then the other directed comments in given order,
  * then an additional-comments placeholder. No words are added beyond the
  * section/attribute labels and punctuation connecting the RS's own text.
  * @param {Object} results evaluationResults-shaped map
@@ -63,17 +83,17 @@ function buildSectionIScaffold(results, directedComments) {
     entries.forEach(e => {
         let g = groups.find(x => x.section === e.section);
         if (!g) {
-            g = { section: e.section, first: e.order, max: 0, items: [] };
+            g = { section: e.section, first: e.order, best: e };
             groups.push(g);
+        } else if (e.gradeNumber > g.best.gradeNumber) {
+            g.best = e;
         }
-        g.max = Math.max(g.max, e.gradeNumber);
-        g.items.push(e);
     });
-    groups.sort((a, b) => (b.max - a.max) || (a.first - b.first));
+    groups.sort((a, b) => (b.best.gradeNumber - a.best.gradeNumber) || (a.first - b.first));
 
     const mandatory = groups.map(g => {
-        g.items.sort((a, b) => (b.gradeNumber - a.gradeNumber) || (a.order - b.order));
-        const body = g.items.map(i => (i.trait ? i.trait + ': ' : '') + sectionIEndSentence(i.justification)).join(' ');
+        const e = g.best;
+        const body = (e.trait ? e.trait + ': ' : '') + sectionIKeyFact(e.justification);
         return g.section ? g.section + ' - ' + body : body;
     }).join(' ');
 

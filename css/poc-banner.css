@@ -118,6 +118,13 @@
   margin: 0 0 12px 0;
 }
 
+/* The acknowledgment card is white in both themes. */
+body .poc-modal p,
+body .poc-modal li,
+body .poc-modal strong,
+body.dark .poc-modal p,
+body.dark .poc-modal strong { color: #1b1b1b; }
+
 .poc-modal ul {
   font-size: 14px;
   line-height: 1.5;

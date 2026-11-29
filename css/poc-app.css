@@ -2296,3 +2296,69 @@ body.dark .container .section-i-textarea {
   color: var(--color-foreground);
 }
 .section-i-style-check ul { margin: 4px 0 0 18px; padding: 0; }
+
+/* ============================================================================
+   Contrast pass (light and dark): text at 4.5:1 or better on its own surface.
+   Everything here uses the tokens, so both themes follow.
+   ============================================================================ */
+
+/* The keying checklist sits on a token surface in both themes. */
+.container .keying-checklist {
+  background: var(--color-surface-2);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border-strong);
+}
+.container .keying-checklist-title,
+.container .keying-checklist strong { color: var(--color-foreground); }
+
+/* An empty notice must not show as a pill: display:inline-flex above would
+   otherwise defeat the hidden attribute. */
+.container .adverse-notice[hidden],
+.container .addendum-notice[hidden] { display: none !important; }
+
+/* Hints and notes: muted token, no opacity fade. */
+.directed-note,
+.comment-description,
+.section-i-space-note { color: var(--color-muted-foreground); }
+.section-i-space-note { font-size: var(--text-sm); margin: 6px 0 0; }
+.container .no-grades-message { color: var(--color-muted-foreground) !important; }
+
+/* Light-mode warning orange was 2.5:1 on its tint. */
+.warning-count,
+.validation-item.warning .validation-message { color: #8a4b00; }
+
+/* Footer legal links were black on the dark footer (legal-hub.css now uses the token). */
+.legal-link-inline { color: #0d47a1; }
+
+/* Directed comment cards and their fill-in forms: token surfaces, so the text
+   and the card always come from the same theme. */
+.container .directed-comment-item {
+  background: var(--color-surface-2);
+  border-color: var(--color-border-strong);
+  color: var(--color-foreground);
+}
+.container .directed-comment-item.selected {
+  background: color-mix(in srgb, var(--color-status-fresh) 20%, var(--color-card));
+  border-color: var(--color-status-fresh);
+}
+.container .directed-comment-item--note:hover { border-color: var(--color-border-strong); }
+.container .directed-comment-item .comment-title,
+.container .comment-form .comment-form-title,
+.container .directed-field-label { color: var(--color-foreground); }
+.container .comment-form {
+  background: var(--color-card);
+  color: var(--color-foreground);
+}
+.container .comment-preview-text {
+  background: var(--color-surface-2);
+  color: var(--color-foreground);
+}
+.container .placeholder-input {
+  background: var(--color-bg-elev);
+  color: var(--color-foreground);
+  border-color: var(--color-border-strong);
+}
+.container .directed-adverse-note {
+  background: color-mix(in srgb, var(--color-status-stale) 14%, var(--color-card));
+  color: var(--color-foreground);
+}

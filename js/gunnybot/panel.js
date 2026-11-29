@@ -4,7 +4,7 @@
  * In the header (js/headerMenus.js): Settings > GunnyBot holds the setup steps
  * or the key and model; the GunnyBot menu opens the consistency check and the
  * Reviewing Officer Section K helper in a dialog. At the fields (justification,
- * Section B, Section C, Section I) a compact "GunnyBot" menu lists that field's
+ * Section I) a compact "GunnyBot" menu lists that field's
  * tasks, and a small answer area below the field shows the answer with Insert
  * and Stop. Governed by CHARTER-AMENDMENT-001.md.
  *
@@ -45,15 +45,11 @@
     rewrite: 'Rewrite with GunnyBot',
     draft: 'Draft Section I with GunnyBot',
     checkConsistency: 'Check consistency with GunnyBot',
-    reviewSectionB: 'Proofread Section B',
-    draftSectionB: 'Draft Section B with GunnyBot',
-    reviewSectionC: 'Proofread Section C',
-    draftSectionC: 'Draft Section C with GunnyBot',
     draftSectionK: 'RO: draft Section K comments with GunnyBot'
   };
 
   // Tasks whose answer can be put in a field. The rest are advisory text.
-  const INSERT_TASKS = ['rewrite', 'draft', 'draftSectionB', 'draftSectionC'];
+  const INSERT_TASKS = ['rewrite', 'draft'];
   // Tasks that send the whole evaluation.
   const EVALUATION_TASKS = ['draft', 'reviewSectionI', 'checkConsistency', 'draftSectionK'];
 
@@ -63,13 +59,11 @@
     '(item 3) is yours alone and is never computed or suggested here. There is no field to insert into: select the ' +
     'answer and copy it yourself.';
 
-  // The four fields that carry a GunnyBot menu: where Insert writes and the
+  // The two fields that carry a GunnyBot menu: where Insert writes and the
   // tasks the menu lists.
   const PRESETS = {
     justification: { targetId: 'justificationText', tasks: ['proofread', 'rewrite'] },
-    sectionI: { targetId: 'sectionITextarea', tasks: ['reviewSectionI', 'draft', 'checkConsistency'] },
-    sectionB: { targetId: 'sectionBCTextB', tasks: ['reviewSectionB', 'draftSectionB'] },
-    sectionC: { targetId: 'sectionBCTextC', tasks: ['reviewSectionC', 'draftSectionC'] }
+    sectionI: { targetId: 'sectionITextarea', tasks: ['reviewSectionI', 'draft', 'checkConsistency'] }
   };
 
   // Short names for the field menus (the field already says which section).
@@ -78,11 +72,7 @@
     rewrite: 'Rewrite',
     reviewSectionI: 'Review',
     draft: 'Draft',
-    checkConsistency: 'Check consistency',
-    reviewSectionB: 'Proofread',
-    draftSectionB: 'Draft',
-    reviewSectionC: 'Proofread',
-    draftSectionC: 'Draft'
+    checkConsistency: 'Check consistency'
   };
 
   // Shared by every menu, dialog and answer on the page: one key, one model,
@@ -130,12 +120,6 @@
         'Grade: ' + (t.grade || '') + ' (grade ' + (t.gradeNumber || '') + ' of the A to G scale)\n\n' +
         'Justification to rewrite:\n' + (ctx.text || '');
     }
-    if (task === 'draftSectionB' || task === 'draftSectionC') {
-      return 'Rough notes from the Reporting Senior:\n' + (ctx.text || '');
-    }
-    if (task === 'reviewSectionB' || task === 'reviewSectionC') {
-      return 'Section ' + (task === 'reviewSectionB' ? 'B' : 'C') + ' draft to review:\n' + (ctx.text || '');
-    }
     if (EVALUATION_TASKS.indexOf(task) !== -1) {
       const m = ctx.meta || {};
       const head = [];
@@ -156,8 +140,6 @@
       if (task === 'reviewSectionI') parts.push('Section I draft to review:\n' + (ctx.text || ''));
       else if (task === 'draft' && ctx.text) parts.push('Existing Section I text to improve:\n' + ctx.text);
       if (task === 'checkConsistency') {
-        parts.push('Section B text:\n' + (ctx.sectionB || '(none)'));
-        parts.push('Section C text:\n' + (ctx.sectionC || '(none)'));
         parts.push('Section I text:\n' + (ctx.sectionI || '(none)'));
       }
       if (task === 'draftSectionK') parts.push('Reviewing Officer notes:\n' + (ctx.text || ''));
@@ -216,8 +198,6 @@
         average: average
       };
       if (task === 'checkConsistency') {
-        ctx.sectionB = String(meta.sectionB || '').trim();
-        ctx.sectionC = String(meta.sectionC || '').trim();
         // The Section I box is the live text while that card is open; after
         // the card closes, the saved text is.
         const box = document.getElementById('sectionITextarea');

@@ -69,7 +69,6 @@
   };
 
   var INPUT_ACTIONS = {
-    'update-section-bc': function (el) { callGlobal('updateSectionBC', [el.dataset.section, el.value]); },
     'update-directed-comment': updateDirectedComment
   };
 

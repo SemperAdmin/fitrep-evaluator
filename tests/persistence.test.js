@@ -215,3 +215,15 @@ test('every app script still parses (legal text lives in template literals)', ()
     assert.doesNotThrow(() => new vm.Script(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: f }), f);
   }
 });
+
+test('old drafts that carry Section B or C text still load; those fields are ignored', () => {
+  const file = goodFile();
+  file.meta.sectionB = '- old billet text';
+  file.meta.sectionC = '- old accomplishments';
+  const ctx = load();
+  const res = ctx.FitrepDraft.parse(json(file));
+  assert.strictEqual(res.ok, true);
+  assert.strictEqual(res.state.meta.sectionB, undefined);
+  assert.strictEqual(res.state.meta.sectionC, undefined);
+  assert.strictEqual(res.state.meta.marineName, 'Test Marine');
+});
