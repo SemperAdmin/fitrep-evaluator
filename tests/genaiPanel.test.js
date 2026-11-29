@@ -43,7 +43,7 @@ test('messages are a system prompt with guardrails, then the user text', () => {
   for (const task of Prompts.ALLOWED_TASKS) {
     const m = Panel.buildMessages(task, 'hello');
     assert.deepStrictEqual(m.map((x) => x.role), ['system', 'user']);
-    assert.match(m[0].content, /synthetic-data proof of concept/);
+    assert.match(m[0].content, /methodology aid for synthetic data/);
     assert.strictEqual(m[1].content, 'hello');
   }
   assert.strictEqual(Prompts.getSystemPrompt('nope'), null);
