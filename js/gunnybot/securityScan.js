@@ -1,66 +1,50 @@
 /**
- * Outbound screen for text bound for GenAI.mil. GenAI.mil is approved for
- * CUI, not PII or PHI (MARADMIN 018/26). This is a heuristic, not a
- * guarantee, and it is not the only control: the synthetic-ID gate in the
- * panel and the synthetic-data rule in the charter stand beside it.
+ * Pre-send screen for text bound for GenAI.mil, matching SemperScribe's
+ * GunnyBot (redaction.ts and security-utils.ts) and the Semper Admin Portal
+ * and Semper Nexus screens. Narrow on purpose: an SSN (separated, or nine
+ * bare digits) and a 10-digit EDIPI. A finding does not block. The user
+ * acknowledges it and chooses: edit, or press the button again to send.
  *
- * Two outcomes:
- * - blocked: a number shaped like an SSN or a 10-digit EDIPI. Never sent.
- * - warn: a health term. The user confirms once, by sending again, that the
- *   text names no person.
+ * No health-keyword check. SemperScribe dropped it because bare substrings
+ * (Branch Health Clinic, medical readiness) tripped constantly.
  *
- * Same behaviour as the Semper Admin Portal screen (pii-scan.ts). The SSN
- * pattern also accepts spaces as separators, which the earlier FITREP draft
- * screen caught and the Portal screen did not.
+ * This is not the only control here. The synthetic-ID gate in the panel and
+ * the synthetic-data rule in the charter (4.a) stand beside it.
  */
-/* global module, require */
+/* global module */
 (function () {
   'use strict';
 
-  const SSN = /\b\d{3}[-\s]?\d{2}[-\s]?\d{4}\b/;
+  const SSN = /\b\d{3}[-\s]\d{2}[-\s]\d{4}\b/;
+  const SSN_UNSEPARATED = /(?<!\d)\d{9}(?!\d)/;
   const EDIPI = /\b\d{10}\b/;
-  const PHI_KEYWORDS = [
-    'medical', 'health', 'diagnosis', 'prognosis', 'treatment', 'clinic',
-    'hospital', 'patient', 'medication', 'prescription', 'surgery'
-  ];
 
   /**
    * Screen outbound text.
    * @param {string} text The text that would be sent.
    * @returns {{blocked: boolean, warn: boolean, findings: string[], message: string}}
-   *   The verdict, with a plain-English message when it is not clean.
+   *   The verdict. blocked is always false: findings ask, never block.
    */
   function scanForSensitiveData(text) {
     const raw = typeof text === 'string' ? text : '';
-    const ids = [];
-    if (SSN.test(raw)) ids.push('a possible SSN');
-    if (EDIPI.test(raw)) ids.push('a possible 10-digit ID (EDIPI)');
-    if (ids.length > 0) {
-      return {
-        blocked: true,
-        warn: false,
-        findings: ids,
-        message: 'Not sent. Your text contains ' + ids.join(', ') +
-          '. GenAI.mil is approved for CUI, not PII or PHI (MARADMIN 018/26). ' +
-          'Remove the personal detail and try again.'
-      };
-    }
-    const lower = raw.toLowerCase();
-    const terms = PHI_KEYWORDS.filter(function (kw) { return lower.indexOf(kw) !== -1; })
-      .map(function (kw) { return 'the health term "' + kw + '"'; });
-    if (terms.length > 0) {
-      return {
-        blocked: false,
-        warn: true,
-        findings: terms,
-        message: 'Your text contains ' + terms.join(', ') + '. Make sure it names no real person. ' +
-          'GenAI.mil is approved for CUI, not PII or PHI (MARADMIN 018/26). Press the button again to send it.'
-      };
-    }
-    return { blocked: false, warn: false, findings: [], message: '' };
+    const findings = [];
+    if (SSN.test(raw)) findings.push('Possible SSN detected');
+    if (SSN_UNSEPARATED.test(raw)) findings.push('Possible SSN (nine digits, unseparated)');
+    if (EDIPI.test(raw)) findings.push('Possible EDIPI detected');
+    if (findings.length === 0) return { blocked: false, warn: false, findings: findings, message: '' };
+    return {
+      blocked: false,
+      warn: true,
+      findings: findings,
+      message: 'Sensitive identifier detected: ' + findings.join(', ') +
+        '. Sending it transmits it out of your browser to GenAI.mil under your key. ' +
+        'You are responsible for what you submit. This tool takes synthetic data only. ' +
+        'This check looks only for SSN and EDIPI patterns and does not certify the text is free of ' +
+        'CUI, PII, PHI or classified material. Edit the text, or press the button again to send anyway.'
+    };
   }
 
-  const api = { scanForSensitiveData: scanForSensitiveData, PHI_KEYWORDS: PHI_KEYWORDS };
+  const api = { scanForSensitiveData: scanForSensitiveData };
   if (typeof window !== 'undefined') window.FitrepScan = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

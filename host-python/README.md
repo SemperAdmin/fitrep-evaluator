@@ -21,7 +21,7 @@ The page itself is fetched from `fitrep-evaluator.app.cloud.gov` through the sam
 
 The app stores nothing in the browser, so nothing carries over between the cloud.gov tab and the helper's tab. Start your evaluation in the helper's tab.
 
-Do not enter PII or PHI. GenAI.mil is approved for CUI, not PII or PHI (MARADMIN 018/26). The assistant blocks text that looks like an SSN or a 10-digit ID, asks you to confirm text with a health term, and sends nothing unless the Marine identifier is synthetic (for example `MARINE_ALPHA_01`). The terms are in `CHARTER-AMENDMENT-001.md`.
+Use synthetic data only, under this tool's charter. GenAI.mil itself is authorized for CUI and PII, not PHI. Before sending text that looks like an SSN or a 10-digit ID, GunnyBot asks you to confirm, as SemperScribe does. It sends nothing unless the Marine identifier is synthetic (for example `MARINE_ALPHA_01`). The terms are in `CHARTER-AMENDMENT-001.md`.
 
 ## Outbound routes
 

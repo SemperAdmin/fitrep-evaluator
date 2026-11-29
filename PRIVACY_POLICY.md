@@ -100,9 +100,9 @@ Under [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md), the optional GunnyBo
 When you press Proofread with GunnyBot, Rewrite with GunnyBot, or Draft Section I with GunnyBot, the page sends the text of that field (and, for Draft, the trait grades and directed comments) with your GenAI.mil key to the helper. The helper forwards it to GenAI.mil and returns the result.
 
 - The Marine ID and evaluator name are never sent. The Marine ID must match the synthetic pattern before anything is sent.
-- Text shaped like an SSN or EDIPI is blocked. Health terms require a second press to send.
+- Text shaped like an SSN or EDIPI needs your confirmation before it is sent. You are responsible for what you submit.
 - Your key stays in page memory only. The helper stores and logs nothing.
-- GenAI.mil processes the text under its own terms. It is approved for CUI, not PII or PHI (MARADMIN 018/26). Use synthetic data only.
+- GenAI.mil processes the text under its own terms. GenAI.mil is authorized for CUI and PII, not PHI. This Application still takes synthetic data only.
 
 ## 7. Data Subject Rights
 
