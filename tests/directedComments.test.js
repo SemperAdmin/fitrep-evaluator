@@ -131,11 +131,28 @@ test('RO-only comments are listed but not selectable; adverse ones carry a flag'
   assert.strictEqual(catalog.filter(c => c.adverse).length, 16);
 });
 
-test('picker groups follow Section I order and cite each item', () => {
-  const groups = run('groupDirectedComments()');
-  assert.strictEqual(groups[0].label, 'Item 4');
-  assert.ok(groups.some(g => g.label === 'Item 8b / 8c'));
-  assert.strictEqual(groups.reduce((n, g) => n + g.keys.length, 0), 51);
+test('picker is a plain list: title and description only, no group headings, cites or wording', () => {
+  assert.strictEqual(typeof run('typeof groupDirectedComments'), 'string');
+  assert.strictEqual(run('typeof groupDirectedComments'), 'undefined');
+  const mk = tag => ({ tag, className: '', textContent: '', children: [], attrs: {},
+    appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; },
+    addEventListener() {}, set innerHTML(v) { this.children = []; }, get innerHTML() { return ''; } });
+  const grid = mk('div');
+  const sel = mk('div'); sel.classList = { remove() {}, add() {} };
+  global.document = { getElementById: id => (id === 'directedCommentsGrid' ? grid : id === 'selectedCommentsSection' ? sel : mk('div')), createElement: mk };
+  run("selectedDirectedComments = []; directedCommentsData = {};");
+  run('renderDirectedCommentsGrid')();
+  assert.strictEqual(grid.children.length, 51);
+  assert.ok(grid.children.every(c => c.tag === 'div' && /directed-comment-item/.test(c.className)), 'no group headings');
+  const texts = grid.children.map(c => c.children.map(k => k.textContent).join(' | ')).join(' ; ');
+  const hit = texts.match(/.{0,30}(Source:|ch\.\d para|md:\d).{0,20}/);
+  assert.ok(!hit, 'no source or cite lines: ' + (hit && hit[0]));
+  assert.ok(!/Directed Comment\. Sect A/.test(texts), 'no prescribed wording preview');
+  assert.strictEqual(grid.children[0].children[0].textContent, 'Simultaneous report');
+  assert.ok(grid.children.every(c => c.children[0].className === 'comment-title'));
+  // The prefix and reference still apply when the text is built.
+  run("selectedDirectedComments = ['occasion-dc-reason']; directedCommentsData = { 'occasion-dc-reason': { reason: 'x' } };");
+  assert.strictEqual(run('getOrderedDirectedComments')()[0].text, 'Directed Comment. Sect A, Item 3a: x');
 });
 
 test('adverse findings read the catalog flag', () => {

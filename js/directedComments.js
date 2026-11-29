@@ -83,24 +83,6 @@ function getOrderedDirectedComments() {
     })).filter(item => item.text);
 }
 
-/**
- * Group catalog keys by the Section A item (or section) they cite.
- * @returns {{label: string, keys: string[]}[]} Groups in Section I order.
- */
-function groupDirectedComments() {
-    const groups = [];
-    sortDirectedKeys(Object.keys(directedComments)).forEach(key => {
-        const label = directedComments[key].reference;
-        let group = groups.find(g => g.label === label);
-        if (!group) {
-            group = { label, keys: [] };
-            groups.push(group);
-        }
-        group.keys.push(key);
-    });
-    return groups;
-}
-
 // showDirectedCommentsScreen()
 function showDirectedCommentsScreen() {
     document.querySelectorAll('.evaluation-card, .review-card, .section-i-generation-card, .summary-card').forEach(card => {
@@ -133,44 +115,53 @@ function appendDirectedText(parent, tag, className, text) {
     return el;
 }
 
+/**
+ * Short plain description of when a comment applies: the catalog trigger
+ * without its order cites or quoted legacy wording.
+ * @param {object} comment A directedComments entry.
+ * @returns {string} The description, or '' when there is none.
+ */
+function describeDirectedComment(comment) {
+    let t = String(comment.trigger || '');
+    if (/^LEGACY/.test(t)) t = t.split(':')[0].replace(/\s*\(superseded by [^)]*\)/, ' (superseded)') + '.';
+    return t.replace(/\s*\(ch\.\d+ para [^)]*\)/g, '').replace(/\s+-\s+\d+\/\d+ para \d+/g, '').replace(/\.\.$/, '.').trim();
+}
+
+/**
+ * Draw the picker: one plain card per comment, in Section I order. Each card
+ * says what the comment is (title and a short description). The reference,
+ * source and prescribed wording stay in the catalog and are applied when the
+ * comment text is built; they are not shown here.
+ */
 function renderDirectedCommentsGrid() {
     const grid = document.getElementById('directedCommentsGrid');
     grid.innerHTML = '';
 
-    groupDirectedComments().forEach(group => {
-        const heading = document.createElement('h3');
-        heading.className = 'directed-group-title';
-        heading.textContent = group.label;
-        grid.appendChild(heading);
-        const wrap = document.createElement('div');
-        wrap.className = 'directed-comments-group';
-        group.keys.forEach(key => {
-            const comment = directedComments[key];
-            const isSelected = selectedDirectedComments.includes(key);
-            const item = document.createElement('div');
-            item.className = 'directed-comment-item' + (isSelected ? ' selected' : '')
-                + (comment.selectable ? '' : ' directed-comment-item--note');
-            if (comment.selectable) {
-                item.onclick = () => toggleDirectedComment(key);
-                item.setAttribute('role', 'button');
-                item.setAttribute('tabindex', '0');
-                item.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-                item.addEventListener('keydown', e => {
-                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleDirectedComment(key); }
-                });
-            }
-            appendDirectedText(item, 'div', 'comment-title', comment.title);
-            if (comment.adverse) appendDirectedText(item, 'div', 'directed-adverse-note', DIRECTED_ADVERSE_TEXT);
-            appendDirectedText(item, 'div', 'comment-preview', comment.preview);
-            if (comment.author === 'RO') {
-                appendDirectedText(item, 'div', 'directed-note', 'Written by the RO (Section K); not entered in this tool.');
-            } else if (!comment.selectable) {
-                appendDirectedText(item, 'div', 'directed-note', comment.note || 'Not selectable.');
-            }
-            appendDirectedText(item, 'div', 'directed-source', 'Source: ' + comment.source);
-            wrap.appendChild(item);
-        });
-        grid.appendChild(wrap);
+    sortDirectedKeys(Object.keys(directedComments)).forEach(key => {
+        const comment = directedComments[key];
+        const isSelected = selectedDirectedComments.includes(key);
+        const item = document.createElement('div');
+        item.className = 'directed-comment-item' + (isSelected ? ' selected' : '')
+            + (comment.selectable ? '' : ' directed-comment-item--note');
+        if (comment.selectable) {
+            item.onclick = () => toggleDirectedComment(key);
+            item.setAttribute('role', 'button');
+            item.setAttribute('tabindex', '0');
+            item.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            item.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleDirectedComment(key); }
+            });
+        }
+        appendDirectedText(item, 'div', 'comment-title', comment.title);
+        const description = describeDirectedComment(comment);
+        if (description) appendDirectedText(item, 'div', 'comment-description', description);
+        if (comment.adverse) appendDirectedText(item, 'div', 'directed-adverse-note', DIRECTED_ADVERSE_TEXT);
+        if (comment.author === 'RO') {
+            appendDirectedText(item, 'div', 'directed-note', 'Written by the RO (Section K); not entered in this tool.');
+        } else if (!comment.selectable) {
+            appendDirectedText(item, 'div', 'directed-note', comment.note || 'Not selectable.');
+        }
+        grid.appendChild(item);
     });
 
     updateSelectedCommentsSection();
@@ -212,7 +203,6 @@ function updateSelectedCommentsSection() {
         formDiv.className = 'comment-form';
         appendDirectedText(formDiv, 'div', 'comment-form-title', comment.title);
         if (comment.adverse) appendDirectedText(formDiv, 'div', 'directed-adverse-note', DIRECTED_ADVERSE_TEXT);
-        appendDirectedText(formDiv, 'div', 'directed-source', 'Source: ' + comment.source);
         if (comment.note) appendDirectedText(formDiv, 'div', 'directed-note', comment.note);
 
         if (comment.fields.length > 0) {
