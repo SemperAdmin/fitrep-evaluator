@@ -208,7 +208,10 @@ function updateNavigationProgress() {
 }
 
 function toggleMenu() {
+    // The slide-out nav overlay was replaced by the header menus. Its element
+    // no longer exists, so this is a no-op unless a page still carries it.
     const overlay = document.getElementById('navMenuOverlay');
+    if (!overlay) return;
     overlay.classList.toggle(UI.CSS.ACTIVE);
     
     // Prevent body scroll when menu is open
@@ -453,6 +456,7 @@ function initializeTouchHandlers() {
     document.addEventListener('touchstart', function(e) {
         const overlay = document.getElementById('navMenuOverlay');
         const menuBtn = document.getElementById('menuBtn');
+        if (!overlay || !menuBtn) return;
         
         if (overlay.classList.contains('active') && 
             !overlay.contains(e.target) && 
@@ -471,20 +475,23 @@ function initializeKeyboardNavigation() {
             const justificationModal = document.getElementById('justificationModal');
             const helpModal = document.getElementById('helpModal');
             
-            if (overlay.classList.contains('active')) {
+            if (overlay && overlay.classList.contains('active')) {
                 toggleMenu();
-            } else if (justificationModal.classList.contains('active')) {
+            } else if (justificationModal && justificationModal.classList.contains('active')) {
                 cancelJustification();
-            } else if (helpModal.classList.contains('active')) {
+            } else if (helpModal && helpModal.classList.contains('active')) {
                 closeHelpModal();
             }
         }
         
-        // Ctrl+S to save progress
+        // Ctrl+S saves the draft now (it also autosaves). CHARTER-AMENDMENT-002.
         if (e.ctrlKey && e.key === 's') {
             e.preventDefault();
-            saveProgress();
-            showToast('Progress saved!', 'success');
+            const draft = window.FitrepDraft;
+            const saved = !!(draft && typeof draft.flush === 'function' && draft.flush());
+            if (typeof showToast === 'function') {
+                showToast(saved ? 'Draft saved on this device.' : 'Nothing to save yet.', saved ? 'success' : 'info');
+            }
         }
     });
 }
