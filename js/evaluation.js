@@ -266,6 +266,10 @@ function startEvaluation() {
     
     isReportingSenior = (selection === 'yes');
     initializeTraits();
+    // The setup values now live in evaluationMeta, so the setup form holds no
+    // unsaved changes. Without this, Begin Evaluation asked "Navigate anyway?"
+    // and Cancel left a blank page.
+    try { if (global.UIStates && typeof global.UIStates.clearDirty === 'function') global.UIStates.clearDirty(); } catch (_) { if (typeof logError === 'function') logError(_); }
     
     const setupEl = document.getElementById('setupCard');
     if (setupEl) setupEl.style.display = 'none';
