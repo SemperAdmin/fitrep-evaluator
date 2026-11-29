@@ -23,13 +23,9 @@
   const Prompts = isNode ? require('./prompts.js') : window.FitrepPrompts;
   const Client = isNode ? require('./client.js') : window.FitrepAssistant;
 
-  const DEFAULT_ID_PATTERN = /^MARINE_[A-Z]+_\d{2}$/;
   const NOTICE =
     'Synthetic data only, under this tool\'s charter. Do not enter real names, IDs or PHI. ' +
     '(GenAI.mil itself is authorized for CUI and PII, not PHI.)';
-  const ID_REFUSAL =
-    'Not sent. The Marine identifier from setup is not a synthetic ID such as MARINE_ALPHA_01 ' +
-    '(MARINE_, a word in capitals, _, two digits). This tool takes synthetic data only.';
 
   const START_READY =
     'Set your key here before you start, or later in either GunnyBot panel. The same key works in the ' +
@@ -62,19 +58,6 @@
   const shared = { model: Client.DEFAULT_MODEL, models: [Client.DEFAULT_MODEL] };
   const listeners = [];
   function notifyAll() { listeners.forEach(function (f) { f(); }); }
-
-  /**
-   * Say whether a Marine identifier matches the synthetic pattern.
-   * @param {unknown} id The identifier from setup.
-   * @param {RegExp} [pattern] The pattern. Defaults to VALIDATION from config.js.
-   * @returns {boolean} True for a synthetic identifier.
-   */
-  function isSyntheticId(id, pattern) {
-    const p = pattern ||
-      (typeof window !== 'undefined' && window.VALIDATION && window.VALIDATION.syntheticIdPattern) ||
-      DEFAULT_ID_PATTERN;
-    return typeof id === 'string' && p.test(id);
-  }
 
   /**
    * Fill a directed-comment template with the user's entries.
@@ -138,10 +121,6 @@
   }
 
   // ---- Page context (browser only) ------------------------------------
-
-  function pageMarineId() {
-    return window.evaluationMeta ? window.evaluationMeta.marineName : '';
-  }
 
   function pageDirected() {
     if (typeof selectedDirectedComments === 'undefined' || typeof directedComments === 'undefined') return [];
@@ -295,7 +274,6 @@
       insertBtn.hidden = true;
       output.textContent = '';
       lastOutput = '';
-      if (!isSyntheticId(pageMarineId())) { status.textContent = ID_REFUSAL; return; }
       const ctx = pageContext(task, target());
       const hasBody = task === 'draft' ? ctx.results.length > 0 : ctx.text !== '';
       if (!hasBody) { status.textContent = 'Nothing to send yet. Enter some text first.'; return; }
@@ -425,7 +403,6 @@
   }
 
   const api = {
-    isSyntheticId: isSyntheticId,
     renderDirectedComment: renderDirectedComment,
     buildUserContent: buildUserContent,
     buildMessages: buildMessages,

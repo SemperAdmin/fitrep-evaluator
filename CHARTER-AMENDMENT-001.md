@@ -24,7 +24,7 @@ Paragraph 4.b is amended to the extent that the helper's download is served from
 
 ## 3. What does not change
 
-1. **Synthetic data only (4.a).** Unchanged. The assistant sends nothing until the Marine identifier from setup matches the synthetic pattern (for example `MARINE_ALPHA_01`). The evaluator name is never sent.
+1. **Synthetic data only (4.a).** Unchanged. The app enforces no identifier format, so it behaves as it would in production. The synthetic-data rule rests on the disclaimers: the acknowledgment gate, the banner, the setup note, the footer and the GunnyBot notice. The assistant never sends the Marine name or the evaluator name.
 2. **PII screen is mandatory.** Every outbound text passes the screen first, the same screen SemperScribe's GunnyBot uses. A number shaped like an SSN or a 10-digit EDIPI stops the send until the user confirms it. GenAI.mil is authorized for CUI and PII, not PHI. The synthetic-data rule (4.a) and the synthetic-ID gate still apply.
 3. **The key lives in memory only.** The user's GenAI.mil key is held in a script variable, sent only to the helper in an `Authorization` header, and forgotten on reload, on tab close or on Forget key. Nothing is written to `localStorage`, `sessionStorage`, IndexedDB or cookies. The storage guard in `js/config.js` is unchanged.
 4. **Nothing on the cloud.gov copy talks to any network.** From any non-loopback page, including `https://fitrep-evaluator.app.cloud.gov` and GitHub Pages, the fetch guard in `js/config.js` blocks every call exactly as before. Those pages show setup steps only.
