@@ -2321,6 +2321,7 @@ body.dark .container .section-i-textarea {
 .comment-description,
 .section-i-space-note { color: var(--color-muted-foreground); }
 .section-i-space-note { font-size: var(--text-sm); margin: 6px 0 0; }
+.section-i-length-hint { color: var(--color-muted-foreground); font-size: var(--text-sm); margin: 4px 0 0; }
 .container .no-grades-message { color: var(--color-muted-foreground) !important; }
 
 /* Light-mode warning orange was 2.5:1 on its tint. */

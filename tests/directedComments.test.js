@@ -94,11 +94,11 @@ test('Section I order puts the Simultaneous report first and accelerated promoti
 
 test('Section I scaffold puts leading comments before the mandatory comments', () => {
   load('js/sectionI.js');
-  const results = { D_a: { section: 'Mission Accomplishment', trait: 'Proficiency', gradeNumber: 4, justification: 'Ran the range.' } };
+  const results = { D_a: { section: 'Mission Accomplishment', trait: 'Proficiency', gradeNumber: 4, justification: 'Ran the live fire range for the battalion.' } };
   const text = run('buildSectionIScaffold')(results, run('getOrderedDirectedComments()'));
   const sim = text.indexOf('Simultaneous report');
   assert.strictEqual(sim, 0);
-  assert.ok(text.indexOf('Ran the range.') > sim);
+  assert.ok(text.indexOf('Ran the live fire range for the battalion.') > sim);
 });
 
 test('fields fill in; blanks show the field label', () => {
@@ -122,12 +122,16 @@ test('body composition cases per MARADMIN 066/26 para 3.g', () => {
   assert.strictEqual(by('body-comp-within-standards').adverse, false);
 });
 
-test('RO-only comments are listed but not selectable; adverse ones carry a flag', () => {
+test('RO-authored comments stay in the catalog data but never reach the RS picker table', () => {
+  const ro = catalog.filter(c => c.author === 'RO');
+  assert.strictEqual(ro.length, 7);
   ['ro-do-not-concur', 'ro-insufficient-observation', 'ro-mro-refuses-sign-section-k'].forEach(id => {
-    const c = catalog.find(x => x.id === id);
-    assert.strictEqual(c.author, 'RO');
-    assert.strictEqual(c.selectable, false);
+    assert.ok(ro.some(c => c.id === id), id);
+    assert.strictEqual(defs[id], undefined, id);
   });
+  assert.strictEqual(Object.keys(defs).length, catalog.length - ro.length);
+  assert.ok(Object.values(defs).every(d => d.author !== 'RO'));
+  assert.ok(!Object.values(defs).some(d => /^RO comment:/.test(d.title)));
   assert.strictEqual(catalog.filter(c => c.adverse).length, 16);
 });
 
@@ -142,7 +146,8 @@ test('picker is a plain list: title and description only, no group headings, cit
   global.document = { getElementById: id => (id === 'directedCommentsGrid' ? grid : id === 'selectedCommentsSection' ? sel : mk('div')), createElement: mk };
   run("selectedDirectedComments = []; directedCommentsData = {};");
   run('renderDirectedCommentsGrid')();
-  assert.strictEqual(grid.children.length, 51);
+  assert.strictEqual(grid.children.length, 44);
+  assert.ok(!grid.children.some(c => /^RO comment:/.test(c.children[0].textContent)), 'no RO comments in the picker');
   assert.ok(grid.children.every(c => c.tag === 'div' && /directed-comment-item/.test(c.className)), 'no group headings');
   const texts = grid.children.map(c => c.children.map(k => k.textContent).join(' | ')).join(' ; ');
   const hit = texts.match(/.{0,30}(Source:|ch\.\d para|md:\d).{0,20}/);

@@ -34,8 +34,10 @@ function buildDirectedCommentDef(entry) {
     };
 }
 
+// This tool is the Reporting Senior's. Entries authored by the RO stay in the
+// catalog as data but never reach the picker or the Section I text.
 const directedComments = {};
-DIRECTED_COMMENT_CATALOG.forEach(entry => {
+DIRECTED_COMMENT_CATALOG.filter(entry => entry.author !== 'RO').forEach(entry => {
     directedComments[entry.id] = buildDirectedCommentDef(entry);
 });
 
@@ -167,9 +169,7 @@ function renderDirectedCommentsGrid() {
         const description = describeDirectedComment(comment);
         if (description) appendDirectedText(item, 'div', 'comment-description', description);
         if (comment.adverse) appendDirectedText(item, 'div', 'directed-adverse-note', DIRECTED_ADVERSE_TEXT);
-        if (comment.author === 'RO') {
-            appendDirectedText(item, 'div', 'directed-note', 'Written by the RO (Section K); not entered in this tool.');
-        } else if (!comment.selectable) {
+        if (!comment.selectable) {
             appendDirectedText(item, 'div', 'directed-note', comment.note || 'Not selectable.');
         }
         grid.appendChild(item);
