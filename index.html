@@ -48,8 +48,7 @@
                 <div class="header-titles">
                     <h1>USMC FITNESS REPORT EVALUATOR</h1>
                     <div class="header-subtitle-row">
-                        <p class="header-subtitle">Unbiased FITREP marking assistance tool</p>
-                        <span class="header-credit">by Semper Admin</span>
+                        <p class="header-subtitle">Unbiased FITREP marking assistance tool by Semper Admin</p>
                     </div>
                 </div>
             </div>
@@ -116,9 +115,9 @@
             <div class="setup-title">Evaluation Setup</div>
             
             <div class="form-group">
-                <label class="form-label" for="marineNameInput">Synthetic Persona Identifier:</label>
-                <input type="text" class="form-input" id="marineNameInput" placeholder="MARINE_ALPHA_01 (synthetic only - no real names)" pattern="MARINE_[A-Z]+_\d{2}" required aria-required="true" autocomplete="off" spellcheck="false" title="Use synthetic identifiers only. Format: MARINE_ALPHA_01 through MARINE_ZULU_99.">
-                <p style="font-size: 12px; color: #b71c1c; margin: 6px 0 0 0;"><strong>Synthetic data only:</strong> Do not enter real Marine names. Use only synthetic identifiers from the fixture.</p>
+                <label class="form-label" for="marineNameInput">Marine Name:</label>
+                <input type="text" class="form-input" id="marineNameInput" placeholder="Marine name" required aria-required="true" autocomplete="off" spellcheck="false">
+                <p style="font-size: 12px; color: #b71c1c; margin: 6px 0 0 0;"><strong>Synthetic data only:</strong> This is a methodology aid, not a system of record. Do not enter real Marine names or personal data.</p>
             </div>
             
             <!-- New: Marine Rank dropdown -->
@@ -189,12 +188,12 @@
             </div>
             
             <div class="form-group" id="rsInfoGroup">
-                <label class="form-label" for="evaluatorNameInput">Reporting Senior Synthetic Identifier:</label>
+                <label class="form-label" for="evaluatorNameInput">Reporting Senior:</label>
                 <!-- PoC: RS Dashboard button removed under Phase 1 charter compliance. -->
                 <div class="rs-inline" style="display: flex; align-items: center; gap: 10px;">
                     <input type="text" class="form-input" id="evaluatorCombinedInput"
-                           placeholder="RS_ALPHA_01 (synthetic only)" aria-label="Reporting Senior Synthetic Identifier"
-                           pattern="RS_[A-Z]+_\d{2}" tabindex="0" style="flex: 1;">
+                           placeholder="Reporting Senior name" aria-label="Reporting Senior"
+                           tabindex="0" style="flex: 1;">
                     <!-- Hidden originals kept for compatibility -->
                     <select class="setup-select" id="evaluatorRankSelect" aria-label="Reporting Senior Rank" 
                             style="display:none" aria-hidden="true">

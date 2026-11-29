@@ -1,19 +1,12 @@
 'use strict';
 
-// Pure parts of js/gunnybot/panel.js: the synthetic-ID gate, what is sent,
+// Pure parts of js/gunnybot/panel.js: what is sent,
 // and that the evaluator name never is.
 
 const test = require('node:test');
 const assert = require('assert');
 const Panel = require('../js/gunnybot/panel.js');
 const Prompts = require('../js/gunnybot/prompts.js');
-
-test('synthetic-ID gate accepts only the setup pattern', () => {
-  for (const ok of ['MARINE_ALPHA_01', 'MARINE_ZULU_99']) assert.strictEqual(Panel.isSyntheticId(ok), true, ok);
-  for (const bad of ['', 'John Smith', 'marine_alpha_01', 'MARINE_ALPHA_1', 'MARINE_ALPHA_01 ', '1234567890', 'MARINE_A1_01', null, undefined, 12]) {
-    assert.strictEqual(Panel.isSyntheticId(bad), false, String(bad));
-  }
-});
 
 test('rewrite sends trait, grade and the justification only', () => {
   const content = Panel.buildUserContent('rewrite', {

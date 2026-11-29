@@ -23,17 +23,15 @@
   const Prompts = isNode ? require('./prompts.js') : window.FitrepPrompts;
   const Client = isNode ? require('./client.js') : window.FitrepAssistant;
 
-  const DEFAULT_ID_PATTERN = /^MARINE_[A-Z]+_\d{2}$/;
   const NOTICE =
     'Synthetic data only, under this tool\'s charter. Do not enter real names, IDs or PHI. ' +
     '(GenAI.mil itself is authorized for CUI and PII, not PHI.)';
-  const ID_REFUSAL =
-    'Not sent. The Marine identifier from setup is not a synthetic ID such as MARINE_ALPHA_01. ' +
-    'Start the evaluation with a synthetic identifier.';
 
   const START_READY =
     'Set your key here before you start, or later in either GunnyBot panel. The same key works in the ' +
     'justification dialog (Proofread, Rewrite) and on the Section I card (Proofread, Draft) for as long as this tab stays open.';
+  const NEED_KEY =
+    'No GenAI.mil key in this tab. Set it in the GunnyBot panel on the main page before you start an evaluation.';
   const START_SETUP_LEAD =
     'Using GunnyBot? Set it up before you start. Your evaluation lives only in this tab and cannot move ' +
     'to the helper tab later, so start the evaluation in the helper tab.';
@@ -60,19 +58,6 @@
   const shared = { model: Client.DEFAULT_MODEL, models: [Client.DEFAULT_MODEL] };
   const listeners = [];
   function notifyAll() { listeners.forEach(function (f) { f(); }); }
-
-  /**
-   * Say whether a Marine identifier matches the synthetic pattern.
-   * @param {unknown} id The identifier from setup.
-   * @param {RegExp} [pattern] The pattern. Defaults to VALIDATION from config.js.
-   * @returns {boolean} True for a synthetic identifier.
-   */
-  function isSyntheticId(id, pattern) {
-    const p = pattern ||
-      (typeof window !== 'undefined' && window.VALIDATION && window.VALIDATION.syntheticIdPattern) ||
-      DEFAULT_ID_PATTERN;
-    return typeof id === 'string' && p.test(id);
-  }
 
   /**
    * Fill a directed-comment template with the user's entries.
@@ -136,10 +121,6 @@
   }
 
   // ---- Page context (browser only) ------------------------------------
-
-  function pageMarineId() {
-    return window.evaluationMeta ? window.evaluationMeta.marineName : '';
-  }
 
   function pageDirected() {
     if (typeof selectedDirectedComments === 'undefined' || typeof directedComments === 'undefined') return [];
@@ -244,6 +225,8 @@
 
     const keyInput = el('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'GenAI.mil key', class: 'assistant-input' });
     const keyStatus = el('span', { class: 'assistant-status' });
+    const keyLabel = el('label', { text: 'Your GenAI.mil key (held in memory only, never stored)' });
+    const needKey = el('p', { class: 'assistant-status', text: NEED_KEY });
     const modelSel = el('select', { 'aria-label': 'Model', class: 'assistant-input' }, [
       el('option', { value: Client.DEFAULT_MODEL, text: Client.DEFAULT_MODEL })
     ]);
@@ -272,9 +255,17 @@
     }
 
     function refresh() {
-      keyStatus.textContent = Keyring.hasKey() ? 'Key held in memory for this tab.' : 'No key set.';
+      const has = Keyring.hasKey();
+      keyStatus.textContent = has ? 'Key held in memory for this tab.' : 'No key set.';
+      // With a key held, show only its status and Forget key. The field and
+      // Use key come back after Forget key.
+      keyLabel.hidden = has;
+      keyInput.hidden = has;
+      setKeyBtn.hidden = has;
+      forgetBtn.hidden = !has;
       syncModels();
       taskBtns.forEach(function (b) { b.disabled = busy || !Keyring.hasKey(); });
+      needKey.hidden = has;
       stopBtn.hidden = !busy;
     }
 
@@ -283,7 +274,6 @@
       insertBtn.hidden = true;
       output.textContent = '';
       lastOutput = '';
-      if (!isSyntheticId(pageMarineId())) { status.textContent = ID_REFUSAL; return; }
       const ctx = pageContext(task, target());
       const hasBody = task === 'draft' ? ctx.results.length > 0 : ctx.text !== '';
       if (!hasBody) { status.textContent = 'Nothing to send yet. Enter some text first.'; return; }
@@ -303,7 +293,7 @@
       // One attempt. No automatic retry: a completion bills STARK credits.
       Client.chat({
         apiKey: Keyring.getKey(),
-        model: modelSel.value,
+        model: shared.model,
         messages: buildMessages(task, content),
         signal: controller.signal
       }).then(function (r) {
@@ -357,8 +347,12 @@
     listeners.push(refresh);
     refresh();
 
+    keyInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); setKeyBtn.click(); }
+    });
+
     const common = [
-      el('label', { text: 'Your GenAI.mil key (held in memory only, never stored)' }),
+      keyLabel,
       keyInput,
       el('div', { class: 'assistant-row' }, [setKeyBtn, forgetBtn, keyStatus]),
       el('label', { text: 'Model' }),
@@ -371,12 +365,15 @@
         status
       ]));
     }
-    return el('div', { class: 'assistant-controls' }, common.concat([
+    // Inside the evaluation: task buttons only. The key and model are set
+    // once, in the GunnyBot panel on the main page.
+    return el('div', { class: 'assistant-controls' }, [
+      needKey,
       el('div', { class: 'assistant-row' }, taskBtns.concat([stopBtn])),
       status,
       output,
       insertBtn
-    ]));
+    ]);
   }
 
   /**
@@ -406,7 +403,6 @@
   }
 
   const api = {
-    isSyntheticId: isSyntheticId,
     renderDirectedComment: renderDirectedComment,
     buildUserContent: buildUserContent,
     buildMessages: buildMessages,

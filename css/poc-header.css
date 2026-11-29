@@ -54,18 +54,21 @@
 }
 
 #stickyChrome .header-logo {
-  height: 36px;
+  height: 40px;
   width: auto;
   flex-shrink: 0;
   display: block;
 }
 
+/* Title over tagline, the two lines together as tall as the logo. */
 #stickyChrome .header-titles {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  height: 40px;
   min-width: 0;
-  flex-wrap: nowrap;
   overflow: hidden;
 }
 
@@ -93,7 +96,7 @@
 
 #stickyChrome .header-subtitle {
   font-family: var(--font-body);
-  font-size: var(--text-xs);
+  font-size: 13px;
   color: var(--color-muted-foreground);
   margin: 0;
   line-height: 1;
