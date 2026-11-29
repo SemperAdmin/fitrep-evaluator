@@ -164,6 +164,7 @@ function updateNavigationMenu() {
     Object.keys(navItems).forEach(navId => {
         const navItem = document.getElementById(navId);
         const step = navItems[navId];
+        if (!navItem) return; // the step buttons are not in the page; Resume and Load must not throw
         
         if (isStepAccessible(step)) {
             navItem.disabled = false;
@@ -291,7 +292,28 @@ function updateEvaluatorSetupDisplay() {
         combinedInput.value = (restoredRank ? (restoredRank + ' ') : '') + (restoredName || '');
         try { combinedInput.setAttribute('aria-hidden', 'false'); } catch (_) { if (typeof logError === "function") logError(_); }
     }
+    prefillReportingSenior();
 }
+
+/**
+ * Fill the Reporting Senior field from the saved default (Settings > Profile,
+ * CHARTER-AMENDMENT-003.md) when it is empty, or still holds the previous
+ * default this function put there. Never overwrites what the user typed.
+ */
+function prefillReportingSenior() {
+    const input = document.getElementById('evaluatorCombinedInput');
+    if (!input || !window.FitrepSettings) return;
+    const current = input.value.trim();
+    if (current !== '' && current !== (input.dataset.prefilled || '')) return;
+    const text = window.FitrepSettings.defaultRsText();
+    input.value = text;
+    input.dataset.prefilled = text;
+}
+
+try {
+    document.addEventListener('fitrep:settings-changed', prefillReportingSenior);
+    document.addEventListener('DOMContentLoaded', prefillReportingSenior);
+} catch (_) { if (typeof logError === "function") logError(_); }
 
 function showEvaluationStep() {
     try { document.body.classList.remove('home-mode'); } catch (_) { if (typeof logError === "function") logError(_); }
