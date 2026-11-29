@@ -82,19 +82,26 @@
       'Report, as a short numbered list: conflicts between the comments and the marks or justifications; order or ' +
       'directed-comment format problems; style violations; any unacceptable comment; and grammar or clarity issues. ' +
       'Quote the words at issue and say how to fix each. Do not rewrite the whole comment. ' +
+      'Flag list-style or trait-by-trait writing (for example "Section - Trait:" lines) and length well outside the typical range of about 100 to 175 words in one paragraph. ' +
+      'The expected arc is an opening word picture, concrete performance and impact, additional items if any, then potential, recommendations and a promotion line. ' +
       'Flag any superlative. If the Simultaneous report directed comment is selected, check that Section I begins with "Simultaneous report".',
     rewrite: 'Rewrite the justification text in FITREP evaluation voice. Keep every fact the author gave and add none. The trait and grade are context only: do not change the grade. ' +
       'Use normal capitalization and no quotation marks. When the grade is F or G, follow the F and G justification guidance below. ' +
       'Return only the rewritten text, as plain text.',
-    draft: 'Draft Section I for this report. First analyze the full evaluation provided: occasion, grade, reporting period, ' +
+    draft: 'Draft Section I for this report as a Reporting Senior would write it. First analyze the full evaluation provided: occasion, grade, reporting period, ' +
       'every attribute mark with its justification, the FITREP average, the directed comments, and any existing Section I text. ' +
       'Let the strength of the word picture follow the marks: strong marks with strong justifications support strong comments, ' +
       'middle and lower marks get measured comments. Refer to the Marine as MRO. Use only the facts given and invent none. ' +
-      'Keep it a concise word picture: do not restate every justification. Select the strongest, most significant facts, ' +
-      'about one key fact per rated section, and leave the rest to the justifications on the form. ' +
-      'Follow the Section I rules below: mandatory comments first, then each directed comment exactly as provided, then ' +
-      'additional comments only if the facts support them. If existing Section I text is provided, improve it rather than ' +
-      'discard it. Do not add superlatives. If the Simultaneous report directed comment is selected, begin Section I with "Simultaneous report". ' +
+      'Keep it a concise word picture. Write ONE flowing narrative paragraph of about 100 to 175 words (roughly 800 to 1,100 characters), in this arc: ' +
+      '(1) an opening word picture of who the MRO is and how the MRO performed in the billet; ' +
+      '(2) two to four sentences of concrete performance and impact drawn from the justifications, choosing the strongest facts and do not restate every justification; ' +
+      '(3) additional items only when the facts include them, such as off-duty education, PME, or volunteer and community service; ' +
+      '(4) a close on potential and recommendations, such as assignments of increased responsibility and resident PME, ending with a promotion or retention line such as "Promote with peers." ' +
+      'Never write a list of "Section - Trait:" lines or go trait by trait. Do not add superlatives. ' +
+      'After the paragraph, give each directed comment exactly as provided, each on its own line. ' +
+      'Follow the Section I rules below. If existing Section I text is provided, improve it rather than ' +
+      'discard it. If the Simultaneous report directed comment is selected, begin Section I with "Simultaneous report". ' +
+      'A not observed report is usually one sentence, such as "This is a not observed report due to insufficient observation time." ' +
       'Return only the Section I text.',
     checkConsistency: 'Check the evaluation for consistency. You receive the occasion, rank, period, FITREP average, every attribute mark ' +
       'with its justification, the selected directed comments, and the Section I text when present. ' +

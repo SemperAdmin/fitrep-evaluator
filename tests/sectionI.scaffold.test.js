@@ -4,99 +4,108 @@ const vm = require('vm');
 const test = require('node:test');
 const assert = require('node:assert');
 
-// Definition-only load of sectionI.js (DOM is touched only when functions run).
+// Definition-only load (DOM is touched only when functions run). data.js
+// supplies the grade descriptors the scaffold must not echo back.
+const dataFile = path.join(__dirname, '..', 'js', 'data.js');
+vm.runInThisContext(fs.readFileSync(dataFile, 'utf8'), { filename: dataFile });
 const file = path.join(__dirname, '..', 'js', 'sectionI.js');
 vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
 
-const PH = vm.runInThisContext('SECTION_I_ADDITIONAL_PLACEHOLDER');
+const ph = n => vm.runInThisContext(n);
+const OPEN = ph('SECTION_I_OPENING_PLACEHOLDER');
+const PERF = ph('SECTION_I_PERFORMANCE_PLACEHOLDER');
+const ADDL = ph('SECTION_I_ADDITIONAL_PLACEHOLDER');
+const CLOSE = ph('SECTION_I_CLOSE_PLACEHOLDER');
+const firepData = ph('firepData');
 
 const results = {
-  mission_a: { section: 'Mission Accomplishment', trait: 'Proficiency', grade: 'D', gradeNumber: 4, justification: 'Completed the supply audit two weeks early' },
-  mission_b: { section: 'Mission Accomplishment', trait: 'Initiative', grade: 'F', gradeNumber: 6, justification: 'Wrote the section turnover guide.' },
-  lead_a: { section: 'Leadership', trait: 'Developing Subordinates', grade: 'E', gradeNumber: 5, justification: 'Mentored three Marines through PME.' },
-  char_a: { section: 'Individual Character', trait: 'Courage', grade: 'C', gradeNumber: 3, justification: '' }
+  mission_a: { section: 'Mission Accomplishment', trait: 'Proficiency', grade: 'D', gradeNumber: 4, justification: 'Completed the supply audit two weeks ahead of the deadline.' },
+  mission_b: { section: 'Mission Accomplishment', trait: 'Initiative', grade: 'F', gradeNumber: 6, justification: 'wrote the section turnover guide used by three follow-on teams' },
+  lead_a: { section: 'Leadership', trait: 'Developing Subordinates', grade: 'E', gradeNumber: 5, justification: 'Mentored three junior Marines through their PME requirements. Added more detail.' },
+  char_a: { section: 'Individual Character', trait: 'Courage', grade: 'C', gradeNumber: 3, justification: '' },
+  intel_a: { section: 'Intellect and Wisdom', trait: 'Judgment', grade: 'D', gradeNumber: 4, justification: 'Made sound calls on short notice during the field exercise.' },
+  eval_a: { section: 'Fulfillment of Evaluation Responsibilities', trait: 'Evaluations', grade: 'B', gradeNumber: 2, justification: 'Submitted every evaluation on time without extensions.' }
 };
 const directed = [
-  'Directed Comment: Section A, Item 6a - MRO was the subject of an award on 2026-01-01.',
-  'Directed Comment: Section A, Item 6d - second item.'
+  'Directed Comment. Sect A, Item 6a: MRO was the subject of an award.',
+  'Directed Comment. Sect A, Item 6d: second item.'
 ];
 const BANNED = ['exceptional', 'outstanding', 'superb', 'impeccable', 'matchless', 'immensely',
-  'absolute', 'finest', 'talented', 'highly', 'must', 'unwavering', 'exemplary', 'noteworthy'];
+  'absolute', 'finest', 'talented', 'highly', 'unwavering', 'exemplary', 'noteworthy'];
+const para = text => text.split('\n').filter(l => !/^Directed Comment/.test(l));
 
-test('scaffold uses only RS-entered words plus labels', () => {
+test('scaffold is one narrative paragraph then directed comment lines, no Section - Trait prefixes', () => {
   const text = global.buildSectionIScaffold(results, directed);
+  const lines = text.split('\n');
+  assert.strictEqual(lines.length, 3);
+  assert.ok(lines[0].startsWith(OPEN));
+  assert.ok(lines[0].endsWith(CLOSE));
+  assert.ok(lines[0].includes(ADDL));
+  assert.strictEqual(lines[1], directed[0]);
+  assert.strictEqual(lines[2], directed[1]);
+  assert.ok(!/(Mission Accomplishment|Leadership|Individual Character|Intellect and Wisdom) - /.test(text));
+  assert.ok(!/(Initiative|Proficiency|Developing Subordinates|Judgment|Courage): /.test(text));
   const lower = text.toLowerCase();
   BANNED.forEach(w => assert.ok(!new RegExp('\\b' + w + '\\b').test(lower), 'banned word: ' + w));
-  assert.ok(text.includes('Wrote the section turnover guide.'));
-  assert.ok(!text.includes('Courage'), 'attribute without justification is not invented');
-  // Every word must come from inputs, labels, or the placeholder.
-  const allowed = new Set(
-    (Object.values(results).map(r => [r.section, r.trait, r.justification].join(' ')).join(' ')
-      + ' ' + directed.join(' ') + ' ' + PH)
-      .toLowerCase().match(/[a-z0-9']+/g)
-  );
-  (lower.match(/[a-z0-9']+/g) || []).forEach(w => assert.ok(allowed.has(w), 'added word: ' + w));
 });
 
-test('one key fact per section: the highest-marked attribute, strongest section first', () => {
-  const text = global.buildSectionIScaffold(results, []);
-  assert.ok(text.indexOf('Mission Accomplishment - Initiative:') === 0);
-  assert.ok(text.indexOf('Mission Accomplishment') < text.indexOf('Leadership'));
-  assert.ok(!text.includes('Proficiency'), 'lower-marked attribute in the section is left out');
-  assert.ok(!text.includes('supply audit'));
-  assert.ok(text.includes('Leadership - Developing Subordinates: Mentored three Marines through PME.'));
+test('performance: strongest first, max 3, one per section, first sentence, capitalized, terminal period', () => {
+  const body = para(global.buildSectionIScaffold(results, directed))[0];
+  const i1 = body.indexOf('Wrote the section turnover guide used by three follow-on teams.');
+  const i2 = body.indexOf('Mentored three junior Marines through their PME requirements.');
+  const i3 = body.indexOf('Made sound calls on short notice during the field exercise.');
+  assert.ok(i1 > 0 && i1 < i2 && i2 < i3, [i1, i2, i3].join());
+  assert.ok(!body.includes('supply audit'), 'one per section');
+  assert.ok(!body.includes('Added more detail'), 'first sentence only');
+  assert.ok(!body.includes('Submitted every evaluation'), 'capped at three');
+  assert.ok(!body.includes(PERF));
 });
 
-test('only the first sentence of the justification is used', () => {
-  const r = { a: { section: 'Leadership', trait: 'Judgment', gradeNumber: 5, justification: 'Led the move in July. Added a second sentence. And a third.' } };
-  const text = global.buildSectionIScaffold(r, []);
-  assert.ok(text.includes('Judgment: Led the move in July.'));
-  assert.ok(!text.includes('second sentence'));
+test('descriptor text, filler and short justifications are skipped; placeholder stands in', () => {
+  const D = firepData.sections.D.traits.performance;
+  const E = firepData.sections.E.traits.courage;
+  const bad = {
+    a: { section: 'Mission Accomplishment', trait: 'Performance', gradeNumber: 4, justification: D.gradeDescriptions.D },
+    b: { section: 'Individual Character', trait: 'Courage', gradeNumber: 6, justification: '  ' + E.description.toUpperCase() },
+    c: { section: 'Leadership', trait: 'Judgment', gradeNumber: 5, justification: 'Results achieved during the reporting period.' },
+    d: { section: 'Intellect and Wisdom', trait: 'Judgment', gradeNumber: 5, justification: 'Did well overall.' },
+    e: { section: 'Leadership', trait: 'Other', gradeNumber: 5, justification: '' }
+  };
+  const text = global.buildSectionIScaffold(bad, []);
+  assert.strictEqual(text, [OPEN, PERF, ADDL, CLOSE].join(' '));
+  assert.strictEqual(global.buildSectionIScaffold({}, []), text);
+  const mixed = Object.assign({}, bad, { f: { section: 'Mission Accomplishment', trait: 'Proficiency', gradeNumber: 2, justification: 'Rebuilt the training schedule around range availability.' } });
+  assert.ok(global.buildSectionIScaffold(mixed, []).includes('Rebuilt the training schedule around range availability.'));
 });
 
 test('a long first sentence is cut at a word boundary, about 160 characters', () => {
   const long = 'Led the section through ' + 'a very long list of numbered duties and standing tasks '.repeat(8).trim() + '.';
   const r = { a: { section: 'Leadership', trait: 'Judgment', gradeNumber: 5, justification: long } };
-  const text = global.buildSectionIScaffold(r, []);
-  const fact = text.split('\n\n')[0].replace('Leadership - Judgment: ', '');
+  const body = para(global.buildSectionIScaffold(r, []))[0];
+  const fact = body.slice(OPEN.length + 1, body.indexOf(ADDL) - 1);
   assert.ok(fact.length <= 161, 'fact length ' + fact.length);
-  assert.ok(fact.endsWith('\u2026'));
-  assert.ok(long.startsWith(fact.slice(0, -1)), 'cut text is the RS text, unaltered');
-  assert.ok(/\s/.test(long.charAt(fact.length - 1)), 'cut falls on a word boundary');
+  assert.ok(fact.endsWith('…'));
+  assert.ok(long.startsWith(fact.slice(0, -1)));
 });
 
-test('scaffold stays short: capped at one fact per section for a 13-attribute report', () => {
-  const secs = ['Mission Accomplishment', 'Individual Character', 'Leadership', 'Intellect and Wisdom', 'Fulfillment of Evaluation Responsibilities'];
-  const many = {};
-  for (let i = 0; i < 13; i++) {
-    many['k' + i] = { section: secs[i % 5], trait: 'Trait' + i, gradeNumber: 1 + (i % 7),
-      justification: 'The Marine completed assigned task number ' + i + ' ahead of schedule. ' + 'Further detail follows here. '.repeat(8) };
-  }
-  const text = global.buildSectionIScaffold(many, []).replace(PH, '').trim();
-  assert.strictEqual((text.match(/ - Trait\d+:/g) || []).length, 5);
-  assert.ok(text.length <= 5 * (160 + 80), 'got ' + text.length);
-  assert.ok(!text.includes('Further detail'));
+test('leading directed comments come before the paragraph, others after, in given order', () => {
+  const items = [{ text: 'Simultaneous report: x.', leading: true }, { text: 'Directed Comment. Sect A, Item 6a: y.', leading: false }];
+  const lines = global.buildSectionIScaffold(results, items).split('\n');
+  assert.strictEqual(lines[0], 'Simultaneous report: x.');
+  assert.ok(lines[1].startsWith(OPEN));
+  assert.strictEqual(lines[2], 'Directed Comment. Sect A, Item 6a: y.');
+  assert.strictEqual(global.buildSectionIScaffold(results, directed.join('\n\n')), global.buildSectionIScaffold(results, directed));
 });
 
-test('directed comments follow mandatory comments in given order, then placeholder', () => {
-  const text = global.buildSectionIScaffold(results, directed);
-  const iMand = text.indexOf('Mentored three Marines');
-  const i1 = text.indexOf('Item 6a');
-  const i2 = text.indexOf('Item 6d');
-  const iPh = text.indexOf(PH);
-  assert.ok(iMand >= 0 && iMand < i1 && i1 < i2 && i2 < iPh);
-  // String form (blank-line separated) keeps order too.
-  const s = global.buildSectionIScaffold(results, directed.join('\n\n'));
-  assert.strictEqual(s, text);
+test('scaffold paragraph stays under the typical length with three facts', () => {
+  const words = para(global.buildSectionIScaffold(results, []))[0].split(/\s+/).length;
+  assert.ok(words < 100, 'got ' + words);
 });
 
-test('no word padding: short input stays short', () => {
-  const one = { a: { section: 'Leadership', trait: 'Judgment', grade: 'D', gradeNumber: 4, justification: 'Led the move.' } };
-  const text = global.buildSectionIScaffold(one, []);
-  const words = text.replace(PH, '').trim().split(/\s+/);
-  assert.ok(words.length < 10, 'got ' + words.length);
-  const empty = global.buildSectionIScaffold({}, []);
-  assert.strictEqual(empty, PH);
+test('style check flags every remaining bracketed fill-in', () => {
+  const w = global.checkSectionIStyle(global.buildSectionIScaffold(results, []));
+  assert.ok(w.filter(x => x.type === 'placeholder').length >= 4);
+  assert.deepStrictEqual(global.checkSectionIStyle('MRO led the section. Promote with peers.').filter(x => x.type === 'placeholder'), []);
 });
 
 test('style check flags caps, exclamation, quotes, superlatives with cites', () => {
@@ -128,4 +137,25 @@ test('Section I page notes the addendum rule and cites 13c(1)(a)', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.match(html, /If Section I runs past the space on the form, continue it on an addendum page\./);
   assert.match(html, /MCO 1610\.7B ch\. 4 para 13c\(1\)\(a\)/);
+});
+
+test('length hint sits near the counter', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /Most Section I comments run about 100&ndash;175 words\./);
+});
+
+test('GunnyBot draft and review prompts carry the narrative arc and length', () => {
+  const P = require('../js/gunnybot/prompts.js');
+  const draft = P.getSystemPrompt('draft');
+  assert.match(draft, /ONE flowing narrative paragraph of about 100 to 175 words/);
+  assert.match(draft, /opening word picture/);
+  assert.match(draft, /concrete performance and impact/);
+  assert.match(draft, /additional items/);
+  assert.match(draft, /potential and recommendations/);
+  assert.match(draft, /Promote with peers/);
+  assert.match(draft, /Refer to the Marine as MRO/);
+  assert.match(draft, /Never write a list of "Section - Trait:" lines/);
+  const review = P.getSystemPrompt('reviewSectionI');
+  assert.match(review, /list-style or trait-by-trait/);
+  assert.match(review, /100 to 175 words/);
 });

@@ -6,8 +6,18 @@ let generatedSectionI = '';
 // Retained only because utils.js resets it; the style picker has been removed.
 let currentGenerationStyle = 'scaffold';
 
+// Bracketed fill-ins the RS completes. The tool cannot know these.
+const SECTION_I_OPENING_PLACEHOLDER =
+    '[Overall word picture: who the MRO is and how they performed in the billet.]';
+const SECTION_I_PERFORMANCE_PLACEHOLDER =
+    '[2–4 sentences of specific performance and impact from your justifications.]';
 const SECTION_I_ADDITIONAL_PLACEHOLDER =
-    '[Additional comments (optional): add any further RS comments here, or delete this line.]';
+    '[Optional: education, PME, volunteer or community service.]';
+const SECTION_I_CLOSE_PLACEHOLDER =
+    '[Potential and recommendations: next assignment, resident PME.] [Promotion line, e.g. Promote with peers.]';
+const SECTION_I_MAX_FACTS = 3;
+const SECTION_I_MIN_FACT_WORDS = 6;
+const SECTION_I_FILLER = ['results achieved during the reporting period'];
 
 // Style check (MCO 1610.7B ch. 4 par. 13c(2)). Warnings only; never blocks.
 const SECTION_I_CITE_SUPERLATIVE = 'MCO 1610.7B ch. 4 par. 13c(2)(a)';
@@ -54,13 +64,54 @@ function sectionIKeyFact(text) {
     return cut.slice(0, at > 0 ? at : SECTION_I_FACT_MAX).replace(/[\s,;:.-]+$/, '') + '…';
 }
 
+function sectionINorm(text) {
+    return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+let sectionIDescriptorCache = null;
+
+// Every grade descriptor and trait description in js/data.js, normalized.
+function sectionIDescriptors() {
+    if (sectionIDescriptorCache) return sectionIDescriptorCache;
+    const out = SECTION_I_FILLER.map(sectionINorm);
+    if (typeof firepData !== 'undefined' && firepData && firepData.sections) {
+        Object.keys(firepData.sections).forEach(sk => {
+            const traits = (firepData.sections[sk] && firepData.sections[sk].traits) || {};
+            Object.keys(traits).forEach(tk => {
+                const t = traits[tk] || {};
+                [t.description].concat(Object.values(t.gradeDescriptions || {})).forEach(d => {
+                    const n = sectionINorm(d);
+                    if (n) out.push(n);
+                });
+            });
+        });
+        sectionIDescriptorCache = out;
+    }
+    return out;
+}
+
+// True when text is empty, too short, or is (part of) a grade descriptor.
+function sectionIUnusable(full, first) {
+    if (!first || first.split(/\s+/).length < SECTION_I_MIN_FACT_WORDS) return true;
+    const nf = sectionINorm(full);
+    const n1 = sectionINorm(first);
+    return sectionIDescriptors().some(d =>
+        nf.includes(d) || n1.includes(d) ||
+        (nf.length >= 20 && d.includes(nf)) || (n1.length >= 20 && d.includes(n1)));
+}
+
+function sectionISentence(text) {
+    const s = sectionIKeyFact(text);
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+}
+
 /**
- * Build a short Section I scaffold from RS-entered facts only.
- * Order: leading directed comments, then one key fact per section (the first
- * sentence of the justification for the section's highest-marked attribute,
- * strongest section first), then the other directed comments in given order,
- * then an additional-comments placeholder. No words are added beyond the
- * section/attribute labels and punctuation connecting the RS's own text.
+ * Build a narrative Section I scaffold: one paragraph in the usual arc
+ * (word picture, performance, additional items, potential and promotion),
+ * then the directed comments, one per line. Only the RS's own justification
+ * sentences are used; everything else is a bracketed fill-in. Up to three
+ * justifications are used, strongest mark first, at most one per section, and
+ * any that are empty, very short or copy a grade descriptor are skipped.
  * @param {Object} results evaluationResults-shaped map
  * @param {Array<string|{text: string, leading: boolean}>|string} directedComments
  *   directed comments in Section I order; a leading item goes before the
@@ -70,32 +121,35 @@ function sectionIKeyFact(text) {
 function buildSectionIScaffold(results, directedComments) {
     const entries = Object.keys(results || {}).map((key, order) => {
         const r = results[key] || {};
+        const justification = String(r.justification || '').replace(/\s+/g, ' ').trim();
+        const sentence = sectionISentence(justification);
         return {
             order,
             section: String(r.section || '').trim(),
-            trait: String(r.trait || '').trim(),
             gradeNumber: Number(r.gradeNumber) || 0,
-            justification: String(r.justification || '').replace(/\s+/g, ' ').trim()
+            sentence,
+            bad: sectionIUnusable(justification, sectionIKeyFact(justification))
         };
-    }).filter(e => e.justification);
+    }).filter(e => !e.bad);
 
     const groups = [];
     entries.forEach(e => {
-        let g = groups.find(x => x.section === e.section);
+        const g = groups.find(x => x.section === e.section);
         if (!g) {
-            g = { section: e.section, first: e.order, best: e };
-            groups.push(g);
+            groups.push({ section: e.section, first: e.order, best: e });
         } else if (e.gradeNumber > g.best.gradeNumber) {
             g.best = e;
         }
     });
     groups.sort((a, b) => (b.best.gradeNumber - a.best.gradeNumber) || (a.first - b.first));
+    const facts = groups.slice(0, SECTION_I_MAX_FACTS).map(g => g.best.sentence);
 
-    const mandatory = groups.map(g => {
-        const e = g.best;
-        const body = (e.trait ? e.trait + ': ' : '') + sectionIKeyFact(e.justification);
-        return g.section ? g.section + ' - ' + body : body;
-    }).join(' ');
+    const paragraph = [
+        SECTION_I_OPENING_PLACEHOLDER,
+        facts.length ? facts.join(' ') : SECTION_I_PERFORMANCE_PLACEHOLDER,
+        SECTION_I_ADDITIONAL_PLACEHOLDER,
+        SECTION_I_CLOSE_PLACEHOLDER
+    ].join(' ');
 
     let directed = [];
     if (Array.isArray(directedComments)) {
@@ -110,12 +164,11 @@ function buildSectionIScaffold(results, directedComments) {
         : { text: String(d).trim(), leading: false };
     const items = directed.map(asItem).filter(d => d.text);
 
-    const parts = [];
-    items.filter(d => d.leading).forEach(d => parts.push(d.text));
-    if (mandatory) parts.push(mandatory);
-    items.filter(d => !d.leading).forEach(d => parts.push(d.text));
-    parts.push(SECTION_I_ADDITIONAL_PLACEHOLDER);
-    return parts.join('\n\n');
+    const lines = [];
+    items.filter(d => d.leading).forEach(d => lines.push(d.text));
+    lines.push(paragraph);
+    items.filter(d => !d.leading).forEach(d => lines.push(d.text));
+    return lines.join('\n');
 }
 
 /**
@@ -156,9 +209,9 @@ function checkSectionIStyle(text) {
         add('superlative', w, SECTION_I_CITE_SUPERLATIVE, 'Possible superlative "' + w + '": omit superlative adjectives.');
     }
 
-    if (src.indexOf(SECTION_I_ADDITIONAL_PLACEHOLDER) !== -1) {
-        add('placeholder', 'placeholder', 'MCO 1610.7B ch. 4 par. 13', 'Additional-comments placeholder line is still present; fill it in or delete it.');
-    }
+    const holes = src.match(/\[[^[\]]+\]/g) || [];
+    holes.forEach(h => add('placeholder', h, 'MCO 1610.7B ch. 4 par. 13',
+        'Bracketed fill-in is still present: ' + h + ' Fill it in or delete it.'));
     return found;
 }
 
