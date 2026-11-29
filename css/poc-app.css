@@ -718,14 +718,59 @@ footer.poc-footer.disclaimer-footer,
   background: var(--color-bg-sunken);
   color: var(--color-muted-foreground);
   border-top: 2px solid var(--color-usmc-scarlet);
-  padding: 8px var(--space-6);
+  padding: 3px var(--space-4);
   margin-top: var(--space-8);
   font-family: var(--font-body);
 }
 
+/* One line: the short warning, then the Legal links legalConsent.js adds. */
 .poc-footer__content {
   max-width: 1400px;
   margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 16px;
+}
+
+.poc-footer__details > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.poc-footer__details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.poc-footer__more {
+  text-decoration: underline;
+}
+
+.poc-footer__details[open] .poc-footer__more {
+  display: none;
+}
+
+.poc-footer__full {
+  max-width: 900px;
+  margin: 4px auto 2px;
+}
+
+.poc-footer .legal-hub-footer {
+  margin-top: 0 !important;
+  font-size: var(--text-xs);
+}
+
+/* The footer is fixed to the bottom of the window. Keep page content clear
+   of the one-line footer. "html body" outranks the later html, body reset. */
+html body {
+  padding-bottom: 32px;
+}
+
+@media (max-width: 720px) {
+  html body {
+    padding-bottom: 48px;
+  }
 }
 
 .poc-footer__body {
