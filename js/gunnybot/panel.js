@@ -28,8 +28,8 @@
     'Synthetic data only, under this tool\'s charter. Do not enter real names, IDs or PHI. ' +
     '(GenAI.mil itself is authorized for CUI and PII, not PHI.)';
   const ID_REFUSAL =
-    'Not sent. The Marine identifier from setup is not a synthetic ID such as MARINE_ALPHA_01. ' +
-    'Start the evaluation with a synthetic identifier.';
+    'Not sent. The Marine identifier from setup is not a synthetic ID such as MARINE_ALPHA_01 ' +
+    '(MARINE_, a word in capitals, _, two digits). This tool takes synthetic data only.';
 
   const START_READY =
     'Set your key here before you start, or later in either GunnyBot panel. The same key works in the ' +
@@ -244,6 +244,7 @@
 
     const keyInput = el('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'GenAI.mil key', class: 'assistant-input' });
     const keyStatus = el('span', { class: 'assistant-status' });
+    const keyLabel = el('label', { text: 'Your GenAI.mil key (held in memory only, never stored)' });
     const modelSel = el('select', { 'aria-label': 'Model', class: 'assistant-input' }, [
       el('option', { value: Client.DEFAULT_MODEL, text: Client.DEFAULT_MODEL })
     ]);
@@ -272,7 +273,14 @@
     }
 
     function refresh() {
-      keyStatus.textContent = Keyring.hasKey() ? 'Key held in memory for this tab.' : 'No key set.';
+      const has = Keyring.hasKey();
+      keyStatus.textContent = has ? 'Key held in memory for this tab.' : 'No key set.';
+      // With a key held, show only its status and Forget key. The field and
+      // Use key come back after Forget key.
+      keyLabel.hidden = has;
+      keyInput.hidden = has;
+      setKeyBtn.hidden = has;
+      forgetBtn.hidden = !has;
       syncModels();
       taskBtns.forEach(function (b) { b.disabled = busy || !Keyring.hasKey(); });
       stopBtn.hidden = !busy;
@@ -357,8 +365,12 @@
     listeners.push(refresh);
     refresh();
 
+    keyInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); setKeyBtn.click(); }
+    });
+
     const common = [
-      el('label', { text: 'Your GenAI.mil key (held in memory only, never stored)' }),
+      keyLabel,
       keyInput,
       el('div', { class: 'assistant-row' }, [setKeyBtn, forgetBtn, keyStatus]),
       el('label', { text: 'Model' }),
