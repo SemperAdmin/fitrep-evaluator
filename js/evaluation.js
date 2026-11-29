@@ -201,7 +201,7 @@ function requireLegalConsent() {
 
 function startEvaluation() {
     if (!requireLegalConsent()) return;
-    const marineName = document.getElementById('marineNameInput').value.trim();
+    let marineName = document.getElementById('marineNameInput').value.trim();
     const fromDate = document.getElementById('fromDateInput').value;
     const toDate = document.getElementById('toDateInput').value;
     const selection = document.getElementById('reportingSeniorSelect').value;
@@ -215,6 +215,21 @@ function startEvaluation() {
     if (!marineName || !fromDate || !toDate || !selection || !marineRank || !occasionType) {
         alert('Please complete Marine info, dates, rank, and occasion before beginning the evaluation.');
         return;
+    }
+
+    // Synthetic identifiers only (PoC-CHARTER 4.a). Normalize case and spaces,
+    // so "marine alpha 01" becomes MARINE_ALPHA_01, and refuse anything else
+    // here, at the start, instead of letting GunnyBot refuse it mid-evaluation.
+    const idPattern = (global.VALIDATION && global.VALIDATION.syntheticIdPattern) || /^MARINE_[A-Z]+_\d{2}$/;
+    if (!idPattern.test(marineName)) {
+        const normalized = marineName.toUpperCase().replace(/[\s-]+/g, '_');
+        if (idPattern.test(normalized)) {
+            marineName = normalized;
+            document.getElementById('marineNameInput').value = normalized;
+        } else {
+            alert('Use a synthetic identifier such as MARINE_ALPHA_01 (MARINE_, a word in capitals, _, two digits). Real names are not allowed.');
+            return;
+        }
     }
 
     // Rank/occasion rules per MCO 1610.7B ch.3 (docs/MCO_1610.7B.md:1185-1220,1454-1461,1508-1511)
