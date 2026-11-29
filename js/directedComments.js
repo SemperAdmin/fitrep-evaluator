@@ -124,7 +124,18 @@ function appendDirectedText(parent, tag, className, text) {
 function describeDirectedComment(comment) {
     let t = String(comment.trigger || '');
     if (/^LEGACY/.test(t)) t = t.split(':')[0].replace(/\s*\(superseded by [^)]*\)/, ' (superseded)') + '.';
-    return t.replace(/\s*\(ch\.\d+ para [^)]*\)/g, '').replace(/\s+-\s+\d+\/\d+ para \d+/g, '').replace(/\.\.$/, '.').trim();
+    t = t.replace(/\s*\(ch\.\d+ para [^)]*\)/g, '').replace(/\s+-\s+\d+\/\d+ para \d+/g, '');
+    // Say what it is, not where it comes from: drop item references. The
+    // correct "Sect A, Item Nx" prefix is applied when the comment is built.
+    t = t.replace(/\s*\((?:Section A\s*)?Items?\s[^)]*\)/gi, '');
+    t = t.replace(/^(?:Section A,?\s*)?Items?\s+\w+(?:\/\w+)*\s+(?:\(?(?:No|Yes)\)?\s+)?(?:marked|checked)(?:\s*\([^)]*\))?[;,.]?\s*/i, '');
+    t = t.replace(/\s*\([^)]*\bItem\b[^)]*\)/gi, '');
+    t = t.replace(/^Items?\s+\w+(?:\/\w+)*\s+(?:shows\s+)?/i, '');
+    t = t.replace(/,?\s*or Item 7b reports/i, ', or not-recommended reports');
+    t = t.replace(/\s+item\s+\d+\b/gi, '');
+    t = t.replace(/\s{2,}/g, ' ').replace(/\.\.$/, '.').trim();
+    if (t && !/[.)]$/.test(t)) t += '.';
+    return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 /**
