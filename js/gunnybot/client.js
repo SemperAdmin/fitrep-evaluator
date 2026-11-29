@@ -187,7 +187,28 @@
         error: 'GenAI.mil returned no answer text.' + (requestId ? ' Request ID ' + requestId + '.' : '')
       };
     }
-    return { ok: true, text: content, requestId: requestId };
+    return { ok: true, text: toPlainText(content), requestId: requestId };
+  }
+
+  // Model answers are shown as plain text. Strip Markdown the model adds
+  // anyway: headings, rules, bullets, bold and italic markers, backticks and
+  // link syntax. [n] citations are kept.
+  function toPlainText(text) {
+    let s = String(text == null ? '' : text).replace(/\r\n/g, '\n');
+    s = s.replace(/^[ \t]*```[^\n]*$/gm, '');
+    s = s.replace(/^[ \t]{0,3}([-*_])([ \t]*\1){2,}[ \t]*$/gm, '');
+    s = s.replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, '');
+    s = s.replace(/^[ \t]{0,3}>[ \t]?/gm, '');
+    s = s.replace(/^([ \t]*)[*+][ \t]+/gm, '$1- ');
+    s = s.replace(/\*\*\*(\S(?:[\s\S]*?\S)?)\*\*\*/g, '$1');
+    s = s.replace(/\*\*(\S(?:[\s\S]*?\S)?)\*\*/g, '$1');
+    s = s.replace(/__(\S(?:[\s\S]*?\S)?)__/g, '$1');
+    s = s.replace(/(^|[^\w*])\*(\S(?:[^*\n]*?\S)?)\*(?![\w*])/gm, '$1$2');
+    s = s.replace(/`([^`\n]+)`/g, '$1');
+    s = s.replace(/\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g, '$1 ($2)');
+    s = s.replace(/[ \t]+$/gm, '');
+    s = s.replace(/\n{3,}/g, '\n\n');
+    return s.trim();
   }
 
   /**
@@ -229,6 +250,7 @@
 
   const api = {
     DEFAULT_MODEL: DEFAULT_MODEL,
+    toPlainText: toPlainText,
     ASSIST_LANE_MODEL_IDS: ASSIST_LANE_MODEL_IDS,
     STARK_USER_UI: STARK_USER_UI,
     loopbackApiBase: loopbackApiBase,

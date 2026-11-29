@@ -41,6 +41,7 @@
 
   const TASK_LABELS = {
     proofread: 'Proofread with GunnyBot',
+    reviewSectionI: 'Proofread with GunnyBot',
     rewrite: 'Rewrite with GunnyBot',
     draft: 'Draft Section I with GunnyBot'
   };
@@ -49,7 +50,7 @@
   const PRESETS = {
     start: { targetId: null, tasks: [] },
     justification: { targetId: 'justificationText', tasks: ['proofread', 'rewrite'] },
-    sectionI: { targetId: 'sectionITextarea', tasks: ['proofread', 'draft'] }
+    sectionI: { targetId: 'sectionITextarea', tasks: ['reviewSectionI', 'draft'] }
   };
 
   // Shared by every panel on the page: a key or model set in one panel shows
@@ -95,14 +96,26 @@
         'Grade: ' + (t.grade || '') + ' (grade ' + (t.gradeNumber || '') + ' of the A to G scale)\n\n' +
         'Justification to rewrite:\n' + (ctx.text || '');
     }
-    if (task === 'draft') {
+    if (task === 'draft' || task === 'reviewSectionI') {
+      const m = ctx.meta || {};
+      const head = [];
+      if (m.occasionType) head.push('Occasion: ' + m.occasionType);
+      if (m.marineRank) head.push('Grade (rank) of the MRO: ' + m.marineRank);
+      if (m.fromDate || m.toDate) head.push('Reporting period: ' + (m.fromDate || '?') + ' to ' + (m.toDate || '?'));
+      if (m.average) head.push('FITREP average: ' + m.average);
       const lines = (ctx.results || []).map(function (r) {
         return '- ' + r.section + ' - ' + r.trait + ': grade ' + r.grade +
           ' (' + r.gradeNumber + '). Justification: ' + r.justification;
       });
       const directed = ctx.directed || [];
-      return 'Trait results:\n' + lines.join('\n') +
-        (directed.length > 0 ? '\n\nDirected comments:\n' + directed.map(function (d) { return '- ' + d; }).join('\n') : '');
+      const parts = [
+        'Report:\n' + (head.length > 0 ? head.join('\n') : '(not given)'),
+        'Attribute marks and justifications:\n' + (lines.length > 0 ? lines.join('\n') : '(none yet)')
+      ];
+      if (directed.length > 0) parts.push('Directed comments:\n' + directed.map(function (d) { return '- ' + d; }).join('\n'));
+      if (task === 'reviewSectionI') parts.push('Section I draft to review:\n' + (ctx.text || ''));
+      else if (ctx.text) parts.push('Existing Section I text to improve:\n' + ctx.text);
+      return parts.join('\n\n');
     }
     return ctx.text || '';
   }
@@ -141,10 +154,21 @@
           gradeNumber: pending.gradeNumber
         };
       }
-    } else if (task === 'draft') {
+    } else if (task === 'draft' || task === 'reviewSectionI') {
       const results = window.evaluationResults || {};
       ctx.results = Object.keys(results).map(function (k) { return results[k]; });
       ctx.directed = pageDirected();
+      // Report facts only. The Marine name and evaluator name are never sent.
+      const meta = window.evaluationMeta || {};
+      let average = '';
+      try { if (typeof calculateFitrepAverage === 'function') average = String(calculateFitrepAverage()); } catch (_) { average = ''; }
+      ctx.meta = {
+        occasionType: meta.occasionType || '',
+        marineRank: meta.marineRank || '',
+        fromDate: meta.fromDate || '',
+        toDate: meta.toDate || '',
+        average: average
+      };
     }
     return ctx;
   }
@@ -301,7 +325,7 @@
           lastOutput = r.text;
           output.textContent = r.text;
           status.textContent = 'Done. Advisory only. Check it against MCO 1610.7B.';
-          insertBtn.hidden = task === 'proofread';
+          insertBtn.hidden = task === 'proofread' || task === 'reviewSectionI';
         } else {
           status.textContent = r.error;
         }
