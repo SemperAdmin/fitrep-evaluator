@@ -93,11 +93,11 @@ We do **not** use your information for:
 
 **All computation occurs locally in your browser.** There is no backend server, no API calls, and no data transmission, with the one opt-in exception in 6.1.
 
-### 6.1 Optional Assistant (GenAI.mil), Loopback Only
+### 6.1 Optional GunnyBot (GenAI.mil), Loopback Only
 
-Under [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md), an optional assistant works **only** when you run the local helper on your own computer and open the Application at `http://127.0.0.1:8768`. The cloud.gov and GitHub Pages copies never use it.
+Under [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md), the optional GunnyBot assistant works **only** when you run the local helper on your own computer and open the Application at `http://127.0.0.1:8768`. The cloud.gov and GitHub Pages copies never use it.
 
-When you press Proofread, Rewrite justification, or Draft Section I, the page sends the text of that field (and, for Draft, the trait grades and directed comments) with your GenAI.mil key to the helper. The helper forwards it to GenAI.mil and returns the result.
+When you press Proofread with GunnyBot, Rewrite with GunnyBot, or Draft Section I with GunnyBot, the page sends the text of that field (and, for Draft, the trait grades and directed comments) with your GenAI.mil key to the helper. The helper forwards it to GenAI.mil and returns the result.
 
 - The Marine ID and evaluator name are never sent. The Marine ID must match the synthetic pattern before anything is sent.
 - Text shaped like an SSN or EDIPI is blocked. Health terms require a second press to send.

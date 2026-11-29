@@ -10,7 +10,7 @@ A step-by-step aid for Reporting Seniors drafting a USMC Fitness Report, using a
 - Walks through each trait left to right, one grade at a time: advance only when your evidence supports the next standard, and stop when it does not. Each decision is Does Not Meet, Meets or Surpasses, with a justification you write.
 - Collects directed comments and drafts the Section I comment in three styles: comprehensive, concise and promotion-focused.
 - Shows a summary of the evaluation that you can print, copy to the clipboard or download as a text file.
-- Offers an optional GenAI.mil assistant (proofread, rewrite a justification, draft Section I) when you run the app from a small helper on your own computer. See [Optional assistant](#optional-assistant).
+- Offers GunnyBot, an optional GenAI.mil assistant (proofread, rewrite a justification, draft Section I) when you run the app from a small helper on your own computer. See [GunnyBot](#gunnybot-optional-assistant).
 - Includes an in-app help guide, a light and dark theme, and the Privacy Policy, Terms of Service and disclaimer inside the app.
 
 The method is described in [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
@@ -23,15 +23,15 @@ Use synthetic data only. Do not enter real names, EDIPIs, email addresses, ranks
 
 Nothing is saved. Closing or reloading the page discards everything you entered.
 
-## Optional assistant
+## GunnyBot (optional assistant)
 
-GenAI.mil refuses calls made straight from a browser, so the assistant works only from a local helper, `host-python/fitrep_host.py`. It serves this app on `http://127.0.0.1:8768` and forwards two calls to `https://api.genai.mil`. The panel on the cloud.gov copy shows the setup steps: download `downloads/fitrep_host.py` and `downloads/start_fitrep_host.bat`, double-click the starter, and use the app in the tab it opens. See [host-python/README.md](host-python/README.md).
+GenAI.mil refuses calls made straight from a browser, so GunnyBot works only from a local helper, `host-python/fitrep_host.py`. It serves this app on `http://127.0.0.1:8768` and forwards two calls to `https://api.genai.mil`. The panel on the cloud.gov copy shows the setup steps: download `downloads/fitrep_host.py` and `downloads/start_fitrep_host.bat`, double-click the starter, and use the app in the tab it opens. See [host-python/README.md](host-python/README.md).
 
 Rules: synthetic data only, and the Marine identifier must match the synthetic pattern before anything is sent. Every text is screened for SSN and EDIPI shapes and health terms first. Your key stays in memory, is never stored, and is forgotten on reload. The answer is shown as plain text, and goes into a field only when you click Insert. The terms are in [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md).
 
 ## Privacy and security
 
-- Nothing you enter leaves the browser. The app makes no network requests; its configuration (`js/config.js`) disables them outright. The one exception is the optional assistant below, which works only when the page is served from your own computer (see [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md)). On the cloud.gov and GitHub Pages copies nothing talks to any network.
+- Nothing you enter leaves the browser. The app makes no network requests; its configuration (`js/config.js`) disables them outright. The one exception is GunnyBot, the optional assistant below, which works only when the page is served from your own computer (see [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md)). On the cloud.gov and GitHub Pages copies nothing talks to any network.
 - Nothing is stored in the browser: no local or session storage, IndexedDB or cookies. Even the theme choice is not remembered.
 - The Content Security Policy in `index.html` is `default-src 'self'; object-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'`, so the page loads nothing from other sites and cannot connect elsewhere.
 - One link leaves the app, and only if you select it: **Feedback** opens an external form in a new tab that needs a .mil network. No data is sent from the app to it.

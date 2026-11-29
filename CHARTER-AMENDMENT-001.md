@@ -7,7 +7,7 @@
 
 ## 1. Why
 
-The PoC's optional assistant (proofread, rewrite a justification, draft Section I) needs GenAI.mil. A browser cannot call `api.genai.mil` itself: the gateway refuses every browser client. The only workable route is a small helper on the user's own computer that serves the page and forwards one same-origin call. That call is a network call, which paragraph 4.c forbids. This amendment permits that call and nothing else.
+The PoC's optional assistant, GunnyBot (proofread, rewrite a justification, draft Section I) needs GenAI.mil. A browser cannot call `api.genai.mil` itself: the gateway refuses every browser client. The only workable route is a small helper on the user's own computer that serves the page and forwards one same-origin call. That call is a network call, which paragraph 4.c forbids. This amendment permits that call and nothing else.
 
 ## 2. What is permitted
 

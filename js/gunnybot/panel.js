@@ -31,9 +31,9 @@
     'Start the evaluation with a synthetic identifier.';
 
   const TASK_LABELS = {
-    proofread: 'Proofread',
-    rewrite: 'Rewrite justification',
-    draft: 'Draft Section I'
+    proofread: 'Proofread with GunnyBot',
+    rewrite: 'Rewrite with GunnyBot',
+    draft: 'Draft Section I with GunnyBot'
   };
 
   // Where each panel sits, which field Insert writes to, and its tasks.
@@ -228,7 +228,7 @@
       el('option', { value: Client.DEFAULT_MODEL, text: Client.DEFAULT_MODEL })
     ]);
     const status = el('div', { class: 'assistant-status', role: 'status', 'aria-live': 'polite' });
-    const output = el('div', { class: 'assistant-output', 'aria-label': 'Assistant answer' });
+    const output = el('div', { class: 'assistant-output', 'aria-label': 'GunnyBot answer' });
     const insertBtn = button('Insert into field (replaces its text)', function () {
       const t = target();
       if (!t || lastOutput === '') return;
@@ -347,7 +347,7 @@
   function buildPanel(preset) {
     const local = LocalHost.isLoopback(window.location.hostname);
     return el('details', { class: 'assistant-panel' }, [
-      el('summary', { text: 'AI assistant (optional, GenAI.mil)' }),
+      el('summary', { text: 'GunnyBot (optional, GenAI.mil)' }),
       el('p', { class: 'assistant-notice', text: NOTICE }),
       local ? buildControls(preset) : buildSetup()
     ]);
