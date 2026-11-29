@@ -10,7 +10,7 @@ It serves the FitRep Evaluator on `http://127.0.0.1:8768` and forwards the assis
 2. Double-click `start_fitrep_host.bat`. It finds Python, Anaconda included, and starts the helper.
    Or, in PowerShell, in the folder where you saved the script, run:
    ```powershell
-   py fitrep_host.py
+   py -I fitrep_host.py
    ```
    If `py` is not found, use `python` instead.
 3. A browser tab opens on `http://127.0.0.1:8768`. Use the app in that tab.

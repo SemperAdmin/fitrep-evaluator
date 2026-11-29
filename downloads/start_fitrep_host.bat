@@ -50,7 +50,7 @@ echo Starting FitRep Evaluator local host with "%PY%"
 echo A FitRep Evaluator tab opens in your browser at http://127.0.0.1:8768
 echo Use the app in that tab. Keep this window open while you use it.
 echo.
-"%PY%" "%SCRIPT%"
+"%PY%" -I "%SCRIPT%"
 
 :end
 echo.
