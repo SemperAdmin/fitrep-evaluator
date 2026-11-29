@@ -42,7 +42,9 @@ function sectionIEndSentence(text) {
  * then an additional-comments placeholder. No words are added beyond the
  * section/attribute labels and punctuation connecting the RS's own text.
  * @param {Object} results evaluationResults-shaped map
- * @param {string[]|string} directedComments directed comment texts, in order
+ * @param {Array<string|{text: string, leading: boolean}>|string} directedComments
+ *   directed comments in Section I order; a leading item goes before the
+ *   mandatory comments
  * @returns {string}
  */
 function buildSectionIScaffold(results, directedComments) {
@@ -81,11 +83,17 @@ function buildSectionIScaffold(results, directedComments) {
     } else if (typeof directedComments === 'string' && directedComments.trim()) {
         directed = directedComments.split(/\n\s*\n/);
     }
-    directed = directed.map(d => String(d).trim()).filter(Boolean);
+    // An item may be {text, leading}: "Simultaneous report" (ch. 4 para 18b(2))
+    // and the DC-occasion reason (ch. 3 para 3b(4)) begin Section I.
+    const asItem = d => (d && typeof d === 'object')
+        ? { text: String(d.text || '').trim(), leading: Boolean(d.leading) }
+        : { text: String(d).trim(), leading: false };
+    const items = directed.map(asItem).filter(d => d.text);
 
     const parts = [];
+    items.filter(d => d.leading).forEach(d => parts.push(d.text));
     if (mandatory) parts.push(mandatory);
-    directed.forEach(d => parts.push(d));
+    items.filter(d => !d.leading).forEach(d => parts.push(d.text));
     parts.push(SECTION_I_ADDITIONAL_PLACEHOLDER);
     return parts.join('\n\n');
 }
@@ -157,9 +165,9 @@ function renderSectionIStyleCheck() {
 
 function generateSectionIComment() {
     updateAnalysisDisplay(analyzeTraitEvaluations());
-    const directed = (typeof evaluationMeta === 'object' && evaluationMeta && evaluationMeta.directedComments)
-        ? evaluationMeta.directedComments
-        : (typeof generateDirectedCommentsText === 'function' ? generateDirectedCommentsText() : '');
+    const directed = (typeof getOrderedDirectedComments === 'function')
+        ? getOrderedDirectedComments()
+        : ((typeof evaluationMeta === 'object' && evaluationMeta && evaluationMeta.directedComments) || '');
     const comment = buildSectionIScaffold(evaluationResults, directed);
     document.getElementById('sectionITextarea').value = comment;
     generatedSectionI = comment;

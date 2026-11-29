@@ -1,161 +1,105 @@
-// Directed Comments Data Structure and Functions
+// Directed Comments: picker, field entry, ordering and text generation.
+// Data lives in js/directedCommentCatalog.js (verbatim from MCO 1610.7B as
+// amended). The RS picks the comments that apply; this file never decides.
 let selectedDirectedComments = [];
 let directedCommentsData = {};
 
-const directedComments = {
-    awards: {
-        title: "Awards (Personal Awards)",
-        preview: "MRO was the subject of a [Award Name] on [Date]",
-        template: "Directed Comment: Section A, Item 6a – MRO was the subject of a {award_name} on {date}.",
-        fields: [
-            { key: "award_name", label: "Award Name", placeholder: "Navy and Marine Corps Achievement Medal", type: "text" },
-            { key: "date", label: "Award Date", placeholder: "YYYYMMDD", type: "date" }
-        ]
-    },
-    relief_for_cause: {
-        title: "Relief for Cause (Adverse)",
-        preview: "MRO was relieved for cause on [Date]",
-        template: "Directed Comment: Section A, Item 8g – MRO was relieved for cause on {date}. See Section F and Section I for further details.",
-        fields: [
-            { key: "date", label: "Relief Date", placeholder: "YYYYMMDD", type: "date" }
-        ]
-    },
-    not_recommended: {
-        title: "Not Recommended for Promotion (Adverse)",
-        preview: "MRO is not recommended for promotion",
-        template: "Directed Comment: Section A, Item 8h – MRO is not recommended for promotion.",
-        fields: []
-    },
-    failed_pft_cft: {
-        title: "Failed PFT/CFT",
-        preview: "MRO failed to meet minimum standard for [Test] on [Date]",
-        template: "Directed Comment: Section A, Item 6d – MRO failed to meet the minimum standard for the {test_type} on {date}.",
-        fields: [
-            { key: "test_type", label: "Test Type", placeholder: "PFT or CFT", type: "select", options: ["PFT", "CFT"] },
-            { key: "date", label: "Test Date", placeholder: "YYYYMMDD", type: "date" }
-        ]
-    },
-    bcp: {
-        title: "Body Composition Program (BCP)",
-        preview: "MRO was assigned to the BCP on [Date]",
-        template: "Directed Comment: Section A, Item 6e – MRO was assigned to the BCP on {date}.",
-        fields: [
-            { key: "date", label: "BCP Assignment Date", placeholder: "YYYYMMDD", type: "date" }
-        ]
-    },
-    body_composition: {
-        title: "Body Composition",
-        preview: "Select body composition status",
-        type: "dynamic",
-        options: {
-            whtr_in_standards: {
-                label: "Within WHtR Standards",
-                template: "Directed Comment. Sect A, Item 8e: The MRO’s current body composition evaluation is within standards.",
-                fields: []
-            },
-            exceeds_whtr_in_body_fat_standards: {
-                label: "Exceeds WHtR, Within Body Fat Standards",
-                template: "Directed Comment. Sect A, Item 8f: The MRO’s current body composition evaluation is within standards.",
-                fields: []
-            },
-            exceeds_whtr_and_body_fat: {
-                label: "Exceeds WHtR and Body Fat",
-                template: "Directed Comment. Sect A, Item 8e and 8f: The MRO completed a body composition evaluation with a height measurement of {height} inches and waist measurement of {waist} inches. The MRO’s body fat percentage was {tape_test_pbf} percent using the multi-site tape test and {bia_pbf} percent using BIA. MRO is not within body composition standards.",
-                fields: [
-                    { key: "height", label: "Height (in)", placeholder: "XX.X", type: "number" },
-                    { key: "waist", label: "Waist (in)", placeholder: "XX.X", type: "number" },
-                    { key: "tape_test_pbf", label: "Tape Test PBF", placeholder: "XX", type: "number" },
-                    { key: "bia_pbf", label: "BIA PBF", placeholder: "XX.X", type: "number" }
-                ]
-            },
-            waiver_exemption: {
-                label: "Waiver or Exemption",
-                template: "Directed Comment Sect A, Item 8d-f: The MRO has been granted a body composition evaluation exemption / waiver in accordance with {reference}.",
-                fields: [
-                    { key: "reference", label: "Reference", placeholder: "MARADMIN 066/26 or MCO 6110.3A", type: "text" }
-                ]
-            },
-            bcp_waiver: {
-                label: "BCP Assignment Waiver",
-                template: "Directed Comment. Sect A, Item 8e and 8f: The MRO completed a body composition evaluation with a height measurement of {height} inches and waist measurement of {waist} inches. The MRO’s body fat percentage was {tape_test_pbf} percent using the multi-site tape test and {bia_pbf} percent using BIA. The MRO is outside of standards but has been granted a waiver.",
-                fields: [
-                    { key: "height", label: "Height (in)", placeholder: "XX.X", type: "number" },
-                    { key: "waist", label: "Waist (in)", placeholder: "XX.X", type: "number" },
-                    { key: "tape_test_pbf", label: "Tape Test PBF", placeholder: "XX", type: "number" },
-                    { key: "bia_pbf", label: "BIA PBF", placeholder: "XX.X", type: "number" }
-                ]
-            }
+/**
+ * Convert one catalog entry into the shape the pickers and GunnyBot read.
+ * @param {object} entry A DIRECTED_COMMENT_CATALOG entry.
+ * @returns {object} The directedComments table entry.
+ */
+function buildDirectedCommentDef(entry) {
+    const fields = (entry.fields || []).map(f => Object.assign({
+        placeholder: f.label,
+        type: f.options ? 'select' : 'text'
+    }, f));
+    let preview = entry.template || '';
+    fields.forEach(f => { preview = preview.split('{' + f.key + '}').join('[' + f.label + ']'); });
+    return {
+        title: entry.title,
+        preview,
+        template: entry.template,
+        fields,
+        adverse: entry.adverse,
+        order: entry.order,
+        source: entry.source,
+        reference: entry.reference,
+        requiredWording: entry.requiredWording,
+        note: entry.note || '',
+        trigger: entry.trigger,
+        author: entry.author,
+        selectable: entry.selectable,
+        leading: Boolean(entry.leading)
+    };
+}
+
+const directedComments = {};
+DIRECTED_COMMENT_CATALOG.forEach(entry => {
+    directedComments[entry.id] = buildDirectedCommentDef(entry);
+});
+
+const DIRECTED_ADVERSE_TEXT = 'Adverse: this comment renders the report adverse (MCO 1610.7B ch. 5).';
+
+/**
+ * Stable sort of comment keys into Section I order (Simultaneous report
+ * first, accelerated promotion last). Ties keep catalog order.
+ * @param {string[]} keys Comment keys.
+ * @returns {string[]} A new array in Section I order.
+ */
+function sortDirectedKeys(keys) {
+    const index = Object.keys(directedComments);
+    return keys.filter(k => directedComments[k]).slice().sort((a, b) =>
+        (directedComments[a].order - directedComments[b].order) || (index.indexOf(a) - index.indexOf(b)));
+}
+
+/**
+ * Fill a comment template from the user's entries.
+ * @param {string} commentKey Comment key.
+ * @param {boolean} forPreview True to leave {key} markers, false for [Label].
+ * @returns {string} The comment text.
+ */
+function fillDirectedComment(commentKey, forPreview) {
+    const comment = directedComments[commentKey];
+    const data = directedCommentsData[commentKey] || {};
+    let text = comment.template;
+    comment.fields.forEach(field => {
+        const fallback = forPreview ? '{' + field.key + '}' : '[' + field.label + ']';
+        text = text.split('{' + field.key + '}').join(data[field.key] || fallback);
+    });
+    return text;
+}
+
+/**
+ * Selected comments as ordered items for Section I and exports.
+ * @returns {{key: string, text: string, leading: boolean, adverse: boolean}[]} In Section I order.
+ */
+function getOrderedDirectedComments() {
+    return sortDirectedKeys(selectedDirectedComments).map(key => ({
+        key,
+        text: fillDirectedComment(key, false),
+        leading: directedComments[key].leading,
+        adverse: directedComments[key].adverse
+    })).filter(item => item.text);
+}
+
+/**
+ * Group catalog keys by the Section A item (or section) they cite.
+ * @returns {{label: string, keys: string[]}[]} Groups in Section I order.
+ */
+function groupDirectedComments() {
+    const groups = [];
+    sortDirectedKeys(Object.keys(directedComments)).forEach(key => {
+        const label = directedComments[key].reference;
+        let group = groups.find(g => g.label === label);
+        if (!group) {
+            group = { label, keys: [] };
+            groups.push(group);
         }
-    },
-    military_education: {
-        title: "Military Education (PME Completed)",
-        preview: "MRO completed [Course Name] on [Date]",
-        template: "Directed Comment: Section A, Item 6a – MRO completed {course_name} on {date}.",
-        fields: [
-            { key: "course_name", label: "Course Name", placeholder: "Corporals Course (nonresident)", type: "text" },
-            { key: "date", label: "Completion Date", placeholder: "YYYYMMDD", type: "date" }
-        ]
-    },
-    disciplinary_action: {
-        title: "Disciplinary Action (NJP, Courts-Martial)",
-        preview: "MRO received [Action] on [Date] for [Description]",
-        template: "Directed Comment: Section A, Item 6f – MRO received {action_type} on {date} for {description}.",
-        fields: [
-            { key: "action_type", label: "Action Type", placeholder: "NJP", type: "select", options: ["NJP", "Summary Court-Martial", "Special Court-Martial", "General Court-Martial"] },
-            { key: "date", label: "Action Date", placeholder: "YYYYMMDD", type: "date" },
-            { key: "description", label: "Brief Description", placeholder: "brief description of offense", type: "text" }
-        ]
-    },
-    security_clearance: {
-        title: "Security Clearance Revoked/Denied",
-        preview: "MRO's security clearance was [Action] on [Date]",
-        template: "Directed Comment: Section A, Item 6g – MRO's security clearance was {action} on {date}.",
-        fields: [
-            { key: "action", label: "Action", placeholder: "revoked or denied", type: "select", options: ["revoked", "denied", "suspended"] },
-            { key: "date", label: "Action Date", placeholder: "YYYYMMDD", type: "date" }
-        ]
-    },
-    adverse_material: {
-        title: "Adverse Material Submitted",
-        preview: "MRO's report contains adverse material per Chapter 5",
-        template: "Directed Comment: Section A, Item 8e – MRO's report contains adverse material per Chapter 5.",
-        fields: []
-    },
-    allegations_unsubstantiated: {
-        title: "Accusations Not Substantiated",
-        preview: "Allegations against MRO were investigated and found unsubstantiated",
-        template: "Directed Comment: Section A, Item 6f – Allegations against MRO were investigated and found unsubstantiated.",
-        fields: []
-    },
-    combat_reporting: {
-        title: "Combat Reporting",
-        preview: "MRO participated in [Operations] during this period",
-        template: "Directed Comment: Section A, Item 6b – MRO participated in {operations} during this period.",
-        fields: [
-            { key: "operations", label: "Combat Operations", placeholder: "named combat operations", type: "text" }
-        ]
-    },
-    simultaneous_reports: {
-        title: "Simultaneous Reports",
-        preview: "This report was submitted concurrently with another",
-        template: "Simultaneous Report. This report was submitted concurrently with another due to MRO's multiple billet assignments.",
-        fields: []
-    },
-    enlisted_to_officer: {
-        title: "Enlisted-to-Officer Programs",
-        preview: "MRO is highly recommended for [Program]",
-        template: "Directed Comment: Section A, Item 8i – MRO is highly recommended for {program}.",
-        fields: [
-            { key: "program", label: "Program", placeholder: "MECEP/MCP-R/other program", type: "select", options: ["MECEP", "MCP-R", "ECP", "WO", "Other"] }
-        ]
-    },
-    reenlistment: {
-        title: "Reenlistment Recommendation",
-        preview: "MRO is recommended for reenlistment",
-        template: "Directed Comment: Section A, Item 8j – MRO is recommended for reenlistment.",
-        fields: []
-    }
-};
+        group.keys.push(key);
+    });
+    return groups;
+}
 
 // showDirectedCommentsScreen()
 function showDirectedCommentsScreen() {
@@ -173,27 +117,64 @@ function showDirectedCommentsScreen() {
     renderDirectedCommentsGrid();
 }
 
+/**
+ * Append a text element to a parent.
+ * @param {Element} parent Parent node.
+ * @param {string} tag Tag name.
+ * @param {string} className Class name.
+ * @param {string} text Text content.
+ * @returns {Element} The new element.
+ */
+function appendDirectedText(parent, tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    el.textContent = text;
+    parent.appendChild(el);
+    return el;
+}
+
 function renderDirectedCommentsGrid() {
     const grid = document.getElementById('directedCommentsGrid');
     grid.innerHTML = '';
-    
-    Object.keys(directedComments).forEach(key => {
-        const comment = directedComments[key];
-        const isSelected = selectedDirectedComments.includes(key);
-        
-        const item = document.createElement('div');
-        item.className = `directed-comment-item ${isSelected ? 'selected' : ''}`;
-        item.onclick = () => toggleDirectedComment(key);
-        
-        item.innerHTML = `
-            <div class="comment-title">${comment.title}</div>
-            <div class="comment-preview">${comment.preview}</div>
-        `;
-        
-        grid.appendChild(item);
+
+    groupDirectedComments().forEach(group => {
+        const heading = document.createElement('h3');
+        heading.className = 'directed-group-title';
+        heading.textContent = group.label;
+        grid.appendChild(heading);
+        const wrap = document.createElement('div');
+        wrap.className = 'directed-comments-group';
+        group.keys.forEach(key => {
+            const comment = directedComments[key];
+            const isSelected = selectedDirectedComments.includes(key);
+            const item = document.createElement('div');
+            item.className = 'directed-comment-item' + (isSelected ? ' selected' : '')
+                + (comment.selectable ? '' : ' directed-comment-item--note');
+            if (comment.selectable) {
+                item.onclick = () => toggleDirectedComment(key);
+                item.setAttribute('role', 'button');
+                item.setAttribute('tabindex', '0');
+                item.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                item.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleDirectedComment(key); }
+                });
+            }
+            appendDirectedText(item, 'div', 'comment-title', comment.title);
+            if (comment.adverse) appendDirectedText(item, 'div', 'directed-adverse-note', DIRECTED_ADVERSE_TEXT);
+            appendDirectedText(item, 'div', 'comment-preview', comment.preview);
+            if (comment.author === 'RO') {
+                appendDirectedText(item, 'div', 'directed-note', 'Written by the RO (Section K); not entered in this tool.');
+            } else if (!comment.selectable) {
+                appendDirectedText(item, 'div', 'directed-note', comment.note || 'Not selectable.');
+            }
+            appendDirectedText(item, 'div', 'directed-source', 'Source: ' + comment.source);
+            wrap.appendChild(item);
+        });
+        grid.appendChild(wrap);
     });
-    
+
     updateSelectedCommentsSection();
+    if (typeof renderSectionBCBoxes === 'function' && !document.querySelector('.section-bc-textarea')) renderSectionBCBoxes();
 }
 
 function toggleDirectedComment(commentKey) {
@@ -204,78 +185,77 @@ function toggleDirectedComment(commentKey) {
     } else {
         selectedDirectedComments.push(commentKey);
         directedCommentsData[commentKey] = {};
+        // Keep the selection itself in Section I order for every reader.
+        const sorted = sortDirectedKeys(selectedDirectedComments);
+        selectedDirectedComments.splice(0, selectedDirectedComments.length, ...sorted);
     }
-    
+
     renderDirectedCommentsGrid();
 }
 
 function updateSelectedCommentsSection() {
     const section = document.getElementById('selectedCommentsSection');
     const form = document.getElementById('selectedCommentsForm');
-    
+
     if (selectedDirectedComments.length === 0) {
         section.classList.remove('active');
         return;
     }
-    
+
     section.classList.add('active');
     form.innerHTML = '';
-    
+
     selectedDirectedComments.forEach(commentKey => {
         const comment = directedComments[commentKey];
+        if (!comment) return;
+        const data = directedCommentsData[commentKey] || {};
         const formDiv = document.createElement('div');
         formDiv.className = 'comment-form';
-        
-        let fieldsHTML = '';
-        if (comment.type === 'dynamic') {
-            fieldsHTML += `
-                <div>
-                    <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #1e3c72;">Select Situation:</label>
-                    <select class="placeholder-input" data-action="update-dynamic-comment" data-comment-key="${commentKey}">
-                        <option value="">Select Situation</option>
-                        ${Object.keys(comment.options).map(key => `<option value="${key}">${comment.options[key].label}</option>`).join('')}
-                    </select>
-                </div>
-                <div id="dynamic-fields-${commentKey}"></div>
-            `;
-        } else if (comment.fields.length > 0) {
-            fieldsHTML = '<div class="form-row">';
+        appendDirectedText(formDiv, 'div', 'comment-form-title', comment.title);
+        if (comment.adverse) appendDirectedText(formDiv, 'div', 'directed-adverse-note', DIRECTED_ADVERSE_TEXT);
+        appendDirectedText(formDiv, 'div', 'directed-source', 'Source: ' + comment.source);
+        if (comment.note) appendDirectedText(formDiv, 'div', 'directed-note', comment.note);
+
+        if (comment.fields.length > 0) {
+            const row = document.createElement('div');
+            row.className = 'form-row';
             comment.fields.forEach(field => {
+                const cell = document.createElement('div');
+                const label = appendDirectedText(cell, 'label', 'directed-field-label', field.label + ':');
+                const id = `dc-${commentKey}-${field.key}`;
+                label.setAttribute('for', id);
+                let input;
                 if (field.type === 'select') {
-                    fieldsHTML += `
-                        <div>
-                            <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #1e3c72;">${field.label}:</label>
-                            <select class="placeholder-input" data-action="update-directed-comment" data-comment-key="${commentKey}" data-field-key="${field.key}">
-                                <option value="">Select ${field.label}</option>
-                                ${field.options.map(option => `<option value="${option}">${option}</option>`).join('')}
-                            </select>
-                        </div>
-                    `;
-                } else if (field.type === 'date') {
-                    fieldsHTML += `
-                        <div>
-                            <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #1e3c72;">${field.label}:</label>
-                            <input type="date" class="placeholder-input" data-action="update-directed-comment" data-comment-key="${commentKey}" data-field-key="${field.key}" />
-                        </div>
-                    `;
+                    input = document.createElement('select');
+                    const blank = document.createElement('option');
+                    blank.value = '';
+                    blank.textContent = 'Select';
+                    input.appendChild(blank);
+                    field.options.forEach(opt => {
+                        const o = document.createElement('option');
+                        o.value = opt;
+                        o.textContent = opt;
+                        input.appendChild(o);
+                    });
                 } else {
-                    fieldsHTML += `
-                        <div>
-                            <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #1e3c72;">${field.label}:</label>
-                            <input type="text" class="placeholder-input" placeholder="${field.placeholder}" data-action="update-directed-comment" data-comment-key="${commentKey}" data-field-key="${field.key}" />
-                        </div>
-                    `;
+                    input = document.createElement('input');
+                    input.type = 'text';
+                    input.placeholder = field.placeholder;
                 }
+                input.id = id;
+                input.className = 'placeholder-input';
+                input.value = data[field.key] || '';
+                input.dataset.action = 'update-directed-comment';
+                input.dataset.commentKey = commentKey;
+                input.dataset.fieldKey = field.key;
+                cell.appendChild(input);
+                row.appendChild(cell);
             });
-            fieldsHTML += '</div>';
+            formDiv.appendChild(row);
         }
-        
-        formDiv.innerHTML = `
-            <div class="comment-form-title">${comment.title}</div>
-            ${fieldsHTML}
-            <div class="comment-preview-text" id="preview-${commentKey}">${comment.preview}</div>
-        `;
-        
+
+        const prev = appendDirectedText(formDiv, 'div', 'comment-preview-text', fillDirectedComment(commentKey, true));
+        prev.id = `preview-${commentKey}`;
         form.appendChild(formDiv);
     });
 }
@@ -284,146 +264,39 @@ function updateDirectedCommentData(commentKey, fieldKey, value) {
     if (!directedCommentsData[commentKey]) {
         directedCommentsData[commentKey] = {};
     }
-    
-    // Handle date formatting
-    if (value && value.includes('-')) {
-        // Convert YYYY-MM-DD to YYYYMMDD
-        value = value.replace(/-/g, '');
-    }
-    
     directedCommentsData[commentKey][fieldKey] = value;
     updateCommentPreview(commentKey);
 }
 
 function updateCommentPreview(commentKey) {
-    const comment = directedComments[commentKey];
-    const data = directedCommentsData[commentKey] || {};
     const previewElement = document.getElementById(`preview-${commentKey}`);
-
-    if (!previewElement) return;
-
-    let preview;
-    if (comment.type === 'dynamic') {
-        if (data.selectedOption) {
-            const option = comment.options[data.selectedOption];
-            preview = option.template;
-            option.fields.forEach(field => {
-                const value = data[field.key] || `{${field.key}}`;
-                preview = preview.replace(`{${field.key}}`, value);
-            });
-        } else {
-            preview = comment.preview;
-        }
-    } else {
-        preview = comment.template;
-        comment.fields.forEach(field => {
-            const value = data[field.key] || `{${field.key}}`;
-            preview = preview.replace(`{${field.key}}`, value);
-        });
-    }
-
-    previewElement.textContent = preview;
-}
-
-function updateDynamicComment(commentKey, optionKey) {
-    const comment = directedComments[commentKey];
-    const dynamicFieldsContainer = document.getElementById(`dynamic-fields-${commentKey}`);
-    dynamicFieldsContainer.innerHTML = '';
-
-    if (!optionKey) {
-        directedCommentsData[commentKey] = {};
-        updateCommentPreview(commentKey);
-        return;
-    }
-
-    const option = comment.options[optionKey];
-    directedCommentsData[commentKey] = { selectedOption: optionKey };
-
-    if (option.fields.length > 0) {
-        let fieldsHTML = '<div class="form-row">';
-        option.fields.forEach(field => {
-            fieldsHTML += `
-                <div>
-                    <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #1e3c72;">${field.label}:</label>
-                    <input type="${field.type}" class="placeholder-input" placeholder="${field.placeholder}" data-action="update-directed-comment" data-comment-key="${commentKey}" data-field-key="${field.key}" />
-                </div>
-            `;
-        });
-        fieldsHTML += '</div>';
-        dynamicFieldsContainer.innerHTML = fieldsHTML;
-    }
-
-    updateCommentPreview(commentKey);
+    if (!previewElement || !directedComments[commentKey]) return;
+    previewElement.textContent = fillDirectedComment(commentKey, true);
 }
 
 function generateDirectedCommentsText() {
-    let commentsText = '';
-
-    selectedDirectedComments.forEach(commentKey => {
-        const comment = directedComments[commentKey];
-        const data = directedCommentsData[commentKey] || {};
-
-        let commentText;
-        if (comment.type === 'dynamic') {
-            if (data.selectedOption) {
-                const option = comment.options[data.selectedOption];
-                commentText = option.template;
-                option.fields.forEach(field => {
-                    const value = data[field.key] || `[${field.label}]`;
-                    commentText = commentText.replace(`{${field.key}}`, value);
-                });
-            } else {
-                commentText = ''; // or some default/error text
-            }
-        } else {
-            commentText = comment.template;
-            comment.fields.forEach(field => {
-                const value = data[field.key] || `[${field.label}]`;
-                commentText = commentText.replace(`{${field.key}}`, value);
-            });
-        }
-
-        if (commentText) {
-            commentsText += commentText + '\n\n';
-        }
-    });
-
-    return commentsText.trim();
+    return getOrderedDirectedComments().map(item => item.text).join('\n\n').trim();
 }
 
 // finalizeDirectedComments()
 function finalizeDirectedComments() {
     // Validate required fields
-    let missingFields = [];
+    const missingFields = [];
     selectedDirectedComments.forEach(commentKey => {
         const comment = directedComments[commentKey];
         const data = directedCommentsData[commentKey] || {};
-
-        if (comment.type === 'dynamic') {
-            if (!data.selectedOption) {
-                missingFields.push(`${comment.title}: Please select a situation`);
-            } else {
-                const option = comment.options[data.selectedOption];
-                option.fields.forEach(field => {
-                    if (!data[field.key]) {
-                        missingFields.push(`${comment.title} (${option.label}): ${field.label}`);
-                    }
-                });
+        comment.fields.forEach(field => {
+            if (!data[field.key]) {
+                missingFields.push(`${comment.title}: ${field.label}`);
             }
-        } else {
-            comment.fields.forEach(field => {
-                if (!data[field.key]) {
-                    missingFields.push(`${comment.title}: ${field.label}`);
-                }
-            });
-        }
+        });
     });
 
     if (missingFields.length > 0) {
         alert('Please complete the following required fields:\n\n' + missingFields.join('\n'));
         return;
     }
-    
+
     // Store directed comments in evaluation meta
     evaluationMeta.directedComments = generateDirectedCommentsText();
 
@@ -441,7 +314,7 @@ function skipDirectedComments() {
             return;
         }
     }
-    
+
     evaluationMeta.directedComments = '';
 
     const dcCard = document.getElementById('directedCommentsCard');

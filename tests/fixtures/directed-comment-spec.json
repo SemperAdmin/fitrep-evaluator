@@ -1,0 +1,464 @@
+{
+ "note": "Extract of the validated rules spec (MCO 1610.7B + MARADMINs 308/23, 634/23, 575/24, 595/24, 209/26, 066/26). Wording is the order text.",
+ "directedComments": [
+  {
+   "id": "simultaneous-report",
+   "reference": "Item 4",
+   "order": 1,
+   "adverse": false,
+   "requiredWording": "Simultaneous report",
+   "template": "Simultaneous report",
+   "source": "MCO 1610.7B ch.4 para 18b(2), md:4918-4920"
+  },
+  {
+   "id": "occasion-dc-reason",
+   "reference": "Item 3a",
+   "order": 10,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 3a: {reason}",
+   "source": "MCO 1610.7B ch.4 para 18b(1)(a)1 md:4883; ch.3 para 3b(4) md:1285-1286 (\"Begin section I of all DC reports by stating the reason for submission\")"
+  },
+  {
+   "id": "occasion-fd-no",
+   "reference": "Item 3a",
+   "order": 11,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 3a: {justification}",
+   "source": "MCO 1610.7B ch.4 para 18b(1)(a)2a md:4887; ch.3 para 4g(2) md:1407-1410"
+  },
+  {
+   "id": "occasion-fd-early-termination",
+   "reference": "Item 3a",
+   "order": 12,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 3a: Temporary duty terminated early. {reason}",
+   "source": "MCO 1610.7B ch.4 para 18b(1)(a)2b md:4889-4890; ch.3 para 4g(3) md:1412-1414"
+  },
+  {
+   "id": "occasion-rt-no",
+   "reference": "Item 3a",
+   "order": 13,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 3a: {justification}",
+   "source": "MCO 1610.7B ch.4 para 18b(1)(a)3 md:4891-4892; ch.3 para 4m(1) md:1535-1542"
+  },
+  {
+   "id": "period-short-observed-exception",
+   "reference": "Item 3b",
+   "order": 14,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 3b: Exception to policy requested for an observed report of {days} days. {events} {extent}",
+   "source": "MCO 1610.7B ch.4 para 18b(1)(b)1 md:4894-4898; ch.3 para 5c md:1598-1633"
+  },
+  {
+   "id": "period-non-availability",
+   "reference": "Item 3b",
+   "order": 15,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 3b: Period of non-availability {from} to {to}. {reason}",
+   "source": "MCO 1610.7B ch.4 para 18b(1)(b)2 md:4899; ch.3 para 5b md:1590-1596, 4h(2) md:1441-1445, 7e md:1721-1729"
+  },
+  {
+   "id": "type-combat",
+   "reference": "Item 3c",
+   "order": 16,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 3c: {operation}. {actions}",
+   "source": "MCO 1610.7B ch.4 para 18b(1)(c)1 md:4903-4907; ch.6 para 3e md:6794-6844"
+  },
+  {
+   "id": "type-joint",
+   "reference": "Item 3c",
+   "order": 17,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 3c: {joint_efforts}",
+   "source": "MCO 1610.7B ch.4 para 18b(1)(c)2 md:4909-4916"
+  },
+  {
+   "id": "special-case-adverse",
+   "reference": "Item 5a",
+   "order": 20,
+   "adverse": true,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 5a: {adverse_actions}",
+   "source": "MCO 1610.7B ch.4 para 18b(3)(a) md:4923-4924; ch.5 para 10c(3)(a) md:6574-6581; para 10b combine like items md:6551-6561"
+  },
+  {
+   "id": "special-case-not-observed",
+   "reference": "Item 5b",
+   "order": 21,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 5b: {reason}",
+   "source": "MCO 1610.7B ch.4 para 18b(3)(b) md:4926-4928"
+  },
+  {
+   "id": "special-case-chain-modified-no",
+   "reference": "Item 5b",
+   "order": 22,
+   "adverse": false,
+   "requiredWording": "This report is N/O due to insufficient observation following modification of the reporting chain.",
+   "template": "Directed Comment. Sect A, Item 5b: This report is N/O due to insufficient observation following modification of the reporting chain.",
+   "source": "MCO 1610.7B ch.5 (3OS process) md:6440-6444"
+  },
+  {
+   "id": "commendatory-material",
+   "reference": "Item 6a",
+   "order": 30,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 6a: {description}",
+   "source": "MCO 1610.7B ch.4 para 4f(1)(c) md:2289-2290; para 18b(4)(a) md:4932-4934"
+  },
+  {
+   "id": "derogatory-material",
+   "reference": "Item 6b",
+   "order": 31,
+   "adverse": true,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 6b: {type} - {adverse_actions}",
+   "source": "MCO 1610.7B ch.4 para 18b(4)(b) md:4935-4937; ch.5 para 10c(4)(a) md:6585-6592; ch.5 md:5351-5353"
+  },
+  {
+   "id": "disciplinary-action",
+   "reference": "Item 6c",
+   "order": 32,
+   "adverse": true,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 6c: {type} - {adverse_actions}",
+   "source": "MCO 1610.7B ch.4 para 18b(4)(b); ch.5 para 10c(4)(a), 10b(1) example md:6554-6557, 5904-5909"
+  },
+  {
+   "id": "promotion-not-recommended-contemporaries",
+   "reference": "Item 7b",
+   "order": 40,
+   "adverse": true,
+   "requiredWording": "I recommend that the MRO not be considered for promotion with contemporaries.",
+   "template": "Directed Comment. Sect A, Item 7b: I recommend that the MRO not be considered for promotion with contemporaries.",
+   "source": "MCO 1610.7B ch.4 para 18b(5)(a) md:4945-4950; ch.5 para 10c(5)(a) md:6600-6607"
+  },
+  {
+   "id": "promotion-not-recommended-any-time",
+   "reference": "Item 7b",
+   "order": 40,
+   "adverse": true,
+   "requiredWording": "I recommend that the MRO not be considered for promotion at any time.",
+   "template": "Directed Comment. Sect A, Item 7b: I recommend that the MRO not be considered for promotion at any time.",
+   "source": "MCO 1610.7B ch.4 para 18b(5)(a) md:4948-4951; ch.5 para 10c(5)(a)"
+  },
+  {
+   "id": "qual-u-x",
+   "reference": "Item 8a",
+   "order": 50,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 8a: {explanation}",
+   "source": "MCO 1610.7B ch.4 para 4h(1)(g) md:2443-2447; para 18b(6)(a) md:4961-4965; ch.5 para 10c(6)(a) md:6611-6619"
+  },
+  {
+   "id": "pft-cft-single-event-fail",
+   "reference": "Item 8b / 8c",
+   "order": 51,
+   "adverse": true,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item {item}: The MRO failed the {event} event of the {test}.",
+   "source": "MCO 1610.7B ch.4 para 4h(2)(b) md:2477-2482, 4h(3)(b) md:2551-2556; para 18b(6)(b) md:4969-4971; ch.5 para 10c(6)(b) md:6623-6625"
+  },
+  {
+   "id": "pft-cft-c150-remedial",
+   "reference": "Item 8b / 8c",
+   "order": 52,
+   "adverse": true,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item {item}: The MRO failed a {test} during the reporting period. Remedial {test} score by event: {scores}.",
+   "source": "MCO 1610.7B ch.4 para 4h(2)(c) md:2484-2488, 4h(3)(c) md:2558-2562; para 18b(6)(b) md:4973-4975"
+  },
+  {
+   "id": "pft-cft-rdnt",
+   "reference": "Item 8b / 8c",
+   "order": 53,
+   "adverse": true,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item {item}: {explanation}",
+   "source": "MCO 1610.7B ch.4 para 4h(2)(d) md:2490-2495; para 18b(6)(b) md:4977-4979; ch.5 para 10c(6)(b) md:6630-6637"
+  },
+  {
+   "id": "pft-cft-part",
+   "reference": "Item 8b / 8c",
+   "order": 54,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item {item}: The MRO completed {events} with a score of {scores}.",
+   "source": "MCO 1610.7B ch.4 para 4h(2)(f) md:2500-2506, 4h(3)(f) md:2578-2584; para 18b(6)(b) md:4981-4985"
+  },
+  {
+   "id": "pft-cft-nreq-waiver",
+   "reference": "Item 8b / 8c",
+   "order": 55,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item {item}: The {test} requirement was waived under {authority}.",
+   "source": "MCO 1610.7B ch.4 para 4h(2)(g) md:2514-2520, 4h(3)(g) md:2586-2592"
+  },
+  {
+   "id": "body-comp-within-standards",
+   "reference": "Item 8e",
+   "order": 60,
+   "adverse": false,
+   "requiredWording": "The MRO's current body composition evaluation is within standards.",
+   "template": "Directed Comment. Sect A, Item 8e: The MRO's current body composition evaluation is within standards.",
+   "source": "MARADMIN 066/26 para 3.g.1"
+  },
+  {
+   "id": "body-comp-exceeds-whtr-within-bf",
+   "reference": "Item 8f",
+   "order": 60,
+   "adverse": false,
+   "requiredWording": "The MRO's current body composition evaluation is within standards.",
+   "template": "Directed Comment. Sect A, Item 8f: The MRO's current body composition evaluation is within standards.",
+   "source": "MARADMIN 066/26 para 3.g.2"
+  },
+  {
+   "id": "body-comp-not-within-standards",
+   "reference": "Item 8e and 8f",
+   "order": 60,
+   "adverse": true,
+   "requiredWording": "The MRO completed a body composition evaluation with a height measurement of XX.X inches and waist measurement of XX.X inches. The MRO's body fat percentage was XX percent using the multi-site tape test and XX.X percent using BIA. MRO is not within body composition standards.",
+   "template": "Directed Comment. Sect A, Item 8e and 8f: The MRO completed a body composition evaluation with a height measurement of {height} inches and waist measurement of {waist} inches. The MRO's body fat percentage was {tape_pbf} percent using the multi-site tape test and {bia_pbf} percent using BIA. MRO is not within body composition standards.",
+   "source": "MARADMIN 066/26 para 3.g.3"
+  },
+  {
+   "id": "body-comp-exemption-waiver",
+   "reference": "Item 8d-f",
+   "order": 60,
+   "adverse": false,
+   "requiredWording": "The MRO has been granted a body composition evaluation exemption / waiver in accordance with [this MARADMIN] or [MCO 6110.3A].",
+   "template": "Directed Comment Sect A, Item 8d-f: The MRO has been granted a body composition evaluation exemption / waiver in accordance with {reference}.",
+   "source": "MARADMIN 066/26 para 3.g.4"
+  },
+  {
+   "id": "body-comp-bcp-waiver",
+   "reference": "Item 8e and 8f",
+   "order": 60,
+   "adverse": false,
+   "requiredWording": "The MRO completed a body composition evaluation with a height measurement of XX.X inches and waist measurement of XX.X inches. The MRO's body fat percentage was XX percent using the multi-site tape test and XX.X percent using BIA. The MRO is outside of standards but has been granted a waiver.",
+   "template": "Directed Comment. Sect A, Item 8e and 8f: The MRO completed a body composition evaluation with a height measurement of {height} inches and waist measurement of {waist} inches. The MRO's body fat percentage was {tape_pbf} percent using the multi-site tape test and {bia_pbf} percent using BIA. The MRO is outside of standards but has been granted a waiver.",
+   "source": "MARADMIN 066/26 para 3.g.5"
+  },
+  {
+   "id": "body-comp-bia-incomplete",
+   "reference": "Item 8e / 8f",
+   "order": 60,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Provide the directed comment (one of the above) based on the LAST reported official body composition evaluation.",
+   "source": "MARADMIN 066/26 para 3.g.6"
+  },
+  {
+   "id": "body-comp-bcp-assigned",
+   "reference": "Item 8f",
+   "order": 61,
+   "adverse": true,
+   "requiredWording": "The MRO has been assigned to the Body Composition Program.",
+   "template": "Directed Comment. Sect A, Item 8f: The MRO has been assigned to the Body Composition Program.",
+   "source": "MCO 1610.7B ch.4 para 18b(6)(c) md:5006-5007; ch.5 para 10c(6)(c) md:6648-6649"
+  },
+  {
+   "id": "body-comp-map-assigned",
+   "reference": "Item 8f",
+   "order": 61,
+   "adverse": true,
+   "requiredWording": "The MRO has been assigned to the Military Appearance Program.",
+   "template": "Directed Comment. Sect A, Item 8f: The MRO has been assigned to the Military Appearance Program.",
+   "source": "MCO 1610.7B ch.4 para 18b(6)(c) md:5009-5010; ch.5 para 10c(6)(c) md:6651-6652"
+  },
+  {
+   "id": "body-comp-legacy-superseded",
+   "reference": "Item 8f",
+   "order": 99,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "(superseded - do not generate)",
+   "source": "MCO 1610.7B ch.4 para 4h(6)(c) md:2634-2649; para 18b(6)(c) md:4994-5004"
+  },
+  {
+   "id": "reserve-drill-attendance",
+   "reference": "Item 8g",
+   "order": 70,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 8g: {explanation}",
+   "source": "MCO 1610.7B ch.4 para 18b(6)(d) md:5012-5016"
+  },
+  {
+   "id": "reserve-rt-omitted",
+   "reference": "Item 8g",
+   "order": 71,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 8g: Reserve training period {from} to {to} is included in this annual report.",
+   "source": "MCO 1610.7B ch.4 para 18b(6)(d) md:5017-5018; ch.3 para 4m(2) md:1544-1548"
+  },
+  {
+   "id": "gysgt-status",
+   "reference": "Item 8h",
+   "order": 72,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 8h: {recommendation}",
+   "source": "MCO 1610.7B ch.4 para 4h(8)(c) md:2669-2675; para 18b(6)(e) md:5020-5026; MARADMIN 308/23 para 3(14)"
+  },
+  {
+   "id": "rs-ro-same-grade-mro-rs",
+   "reference": "Item 10/11",
+   "order": 80,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 10/11: The RS is serving in a billet senior to the MRO.",
+   "source": "MCO 1610.7B ch.4 para 18b(7)(a) md:5030-5032"
+  },
+  {
+   "id": "rs-ro-same-grade-rs-ro",
+   "reference": "Item 10/11",
+   "order": 81,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 10/11: The RO is serving in a billet senior to the RS.",
+   "source": "MCO 1610.7B ch.4 para 18b(7)(b) md:5033-5036"
+  },
+  {
+   "id": "ro-assumed-rs-authority",
+   "reference": "Item 10/11",
+   "order": 82,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 10/11: The RO has assumed RS authority because {reason}.",
+   "source": "MCO 1610.7B ch.4 para 18b(7)(c) md:5038-5040; ch.5 para 10c(7)(a) md:6660-6664"
+  },
+  {
+   "id": "reporting-chain-modified-cg",
+   "reference": "Item 10/11",
+   "order": 83,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 10/11: The reporting chain was modified with the approval of {cg}.",
+   "source": "MCO 1610.7B ch.4 para 18b(7)(d) md:5042-5044; ch.5 para 10c(7)(b) md:6666-6668"
+  },
+  {
+   "id": "remedial-promotion",
+   "reference": "Item 3a",
+   "order": 84,
+   "adverse": false,
+   "requiredWording": "Remedially Promoted YYYYMMDD, DOR YYYYMMDD",
+   "template": "Remedially Promoted {promotion_date}, DOR {dor}",
+   "source": "MCO 1610.7B ch.6 para 6 md:6988-7004"
+  },
+  {
+   "id": "school-disenrolled-prerequisites",
+   "reference": "Item 3a",
+   "order": 85,
+   "adverse": false,
+   "requiredWording": "MRO was disenrolled from the school because he/she did not meet the required prerequisites.",
+   "template": "MRO was disenrolled from the school because he/she did not meet the required prerequisites.",
+   "source": "MCO 1610.7B ch.5 para 6f(6)(a) md:6016-6023"
+  },
+  {
+   "id": "alcohol-second-occurrence-within-3-years",
+   "reference": "Item 3a",
+   "order": 86,
+   "adverse": true,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 3a: Second or subsequent reportable alcohol misuse within three years of a previous occurrence. {circumstances}",
+   "source": "MCO 1610.7B ch.5 para 5f(2)(b)(3) md:5794-5797; 5f(2)(a)d md:5771-5778"
+  },
+  {
+   "id": "alcohol-second-occurrence-over-3-years",
+   "reference": "Item 6b",
+   "order": 87,
+   "adverse": true,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect A, Item 6b: Second or subsequent reportable alcohol misuse more than three years after a previous occurrence. {circumstances}",
+   "source": "MCO 1610.7B ch.5 para 5f(2)(b)(4) md:5799-5803"
+  },
+  {
+   "id": "mro-refuses-sign-section-j",
+   "reference": "Section J, Item 2",
+   "order": 90,
+   "adverse": true,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect J, Item 2: The MRO was notified on {date} by {method} that the report was routed to them for review and signature. The MRO was counseled on the purpose of the statement and the ramifications of not signing the report. The MRO still refused to sign after communication and counseling.",
+   "source": "MCO 1610.7B ch.4 para 18b(8)(a) md:5048-5051; ch.5 para 10c(8)(a) md:6673-6684"
+  },
+  {
+   "id": "mro-statement-missing",
+   "reference": "Section J, Item 2",
+   "order": 91,
+   "adverse": true,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect J, Item 2: The MRO indicated a statement was attached; no statement was received within the prescribed time frame.",
+   "source": "MCO 1610.7B ch.4 para 18b(8)(b) md:5053-5054; ch.5 para 10c(8)(b) md:6686-6687; ch.5 md:6175-6183"
+  },
+  {
+   "id": "ro-mro-refuses-sign-section-k",
+   "reference": "Section K, Item 6",
+   "order": 92,
+   "adverse": true,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect K, Item 6: The MRO was notified on {date} by {method} that the report was routed to them for review and signature. The MRO was counseled on the purpose of the statement and the ramifications of not signing the report. The MRO still refused to sign after communication and counseling.",
+   "source": "MCO 1610.7B ch.4 para 18b(9)(c) md:5074-5078; ch.5 para 10c(9)(a) md:6691-6703"
+  },
+  {
+   "id": "ro-insufficient-observation",
+   "reference": "Section K, Item 1",
+   "order": 93,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect K, Item 1: {explanation}",
+   "source": "MCO 1610.7B ch.4 para 18b(9)(a) md:5058-5059"
+  },
+  {
+   "id": "ro-do-not-concur",
+   "reference": "Section K, Item 2",
+   "order": 94,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect K, Item 2: Do not concur with the RS's mark of \"{mark}\" in section {section}; {reason}; more accurate mark is {correct_mark}.",
+   "source": "MCO 1610.7B ch.4 para 18b(9)(b) md:5065-5072"
+  },
+  {
+   "id": "ro-chain-modified-unresolved-conflict",
+   "reference": "Section K",
+   "order": 95,
+   "adverse": false,
+   "requiredWording": "The reporting chain for this report has been modified due to an unresolved conflict.",
+   "template": "The reporting chain for this report has been modified due to an unresolved conflict.",
+   "source": "MCO 1610.7B ch.5 md:6432-6434"
+  },
+  {
+   "id": "ro-accelerated-promotion-concurrence",
+   "reference": "Section K",
+   "order": 96,
+   "adverse": false,
+   "requiredWording": null,
+   "template": "Directed Comment. Sect K: I {concur_or_nonconcur} with the RS's recommendation for accelerated promotion.",
+   "source": "MCO 1610.7B ch.4 para 4g(4)(e) md:2367-2375"
+  },
+  {
+   "id": "promotion-accelerated",
+   "reference": "Item 7",
+   "order": 900,
+   "adverse": false,
+   "requiredWording": "I recommend that the MRO be considered for promotion ahead of contemporaries.",
+   "template": "I recommend that the MRO be considered for promotion ahead of contemporaries.",
+   "source": "MCO 1610.7B ch.4 para 4g(4)(d) md:2357-2359; para 18b(5)(b) md:4954-4957"
+  }
+ ]
+}
