@@ -16,7 +16,7 @@ const DIRECTED_COMMENT_CATALOG = [
     "requiredWording": "Simultaneous report",
     "source": "MCO 1610.7B ch.4 para 18b(2), md:4918-4920",
     "trigger": "MRO holds multiple regular duty assignments (Item 4).",
-    "note": "Section I comments must BEGIN with these words (no \"Directed Comment\" prefix prescribed). Mandatory (word picture) comments are listed first per ch.4 13c(1)(a), md:4235-4236, but 18b(2) says section I must begin with \"Simultaneous report\" - it goes first. DC-occasion reason (order 10) is the next first-item per ch.3 para 3b(4).",
+    "note": "Section I comments must BEGIN with these words (no \"Directed Comment\" prefix prescribed). Mandatory (word picture) comments are listed first per ch.4 13c(1)(a), but 18b(2) says section I must begin with \"Simultaneous report\" - it goes first. The DC occasion reason comes next (ch.3 para 3b(4)).",
     "author": "RS",
     "selectable": true,
     "prefixExempt": true,
@@ -586,7 +586,7 @@ const DIRECTED_COMMENT_CATALOG = [
     "requiredWording": "The MRO completed a body composition evaluation with a height measurement of XX.X inches and waist measurement of XX.X inches. The MRO's body fat percentage was XX percent using the multi-site tape test and XX.X percent using BIA. MRO is not within body composition standards.",
     "source": "MARADMIN 066/26 para 3.g.3",
     "trigger": "MRO exceeds WHtR and the maximum allowable body fat and has NOT been granted a BCP assignment waiver (report ADVERSE).",
-    "note": "Also combines with Item 5a adverse comment (ch.5 para 10b(2) example, md:6559-6561). Both BF values only if both methods were conducted (358/26 para 2.a.6-2.a.7: blank if not conducted) - how to word a single-method case is unverified.",
+    "note": "Also combines with the Item 5a adverse comment (ch.5 para 10b(2) example). Enter both body fat values only if both methods were conducted; leave a method blank if it was not (MARADMIN 358/26 para 2.a.6-2.a.7). For a single-method case, confirm the wording with your reporting chain.",
     "author": "RS",
     "selectable": true
   },
@@ -606,7 +606,7 @@ const DIRECTED_COMMENT_CATALOG = [
     "requiredWording": "The MRO has been granted a body composition evaluation exemption / waiver in accordance with [this MARADMIN] or [MCO 6110.3A].",
     "source": "MARADMIN 066/26 para 3.g.4",
     "trigger": "MRO has a reevaluation waiver or exemption from the body composition evaluation (pregnancy, postpartum, not carried to term - 358/26 para 4).",
-    "note": "Source prefix has no period after \"Directed Comment\" (literal text of the MARADMIN; likely a typo). Reference field is the bracketed choice in the source.",
+    "note": "The prefix matches the MARADMIN text exactly, with no period after \"Directed Comment\". The reference field is the bracketed choice in the MARADMIN.",
     "author": "RS",
     "selectable": true
   },
@@ -652,7 +652,7 @@ const DIRECTED_COMMENT_CATALOG = [
     "requiredWording": null,
     "source": "MARADMIN 066/26 para 3.g.6",
     "trigger": "A BIA assessment is required but the unit has not completed it before the end of the reporting occasion.",
-    "note": "The evaluation is incomplete and may not be used on the FITREP. No prescribed text beyond \"directed comment based on the last reported official body composition evaluation\" - unverified how to word the Item prefix.",
+    "note": "The evaluation is incomplete and may not be used on the FITREP. The order prescribes no text beyond \"directed comment based on the last reported official body composition evaluation\". Confirm the Item reference with your reporting chain.",
     "author": "RS",
     "selectable": false,
     "prefixExempt": true
@@ -668,7 +668,7 @@ const DIRECTED_COMMENT_CATALOG = [
     "requiredWording": "The MRO has been assigned to the Body Composition Program.",
     "source": "MCO 1610.7B ch.4 para 18b(6)(c) md:5006-5007; ch.5 para 10c(6)(c) md:6648-6649",
     "trigger": "MRO assigned to (or extended on) the Body Composition Program during the period (adverse).",
-    "note": "Not mentioned or revoked by MARADMIN 066/26; item reference (8f) is reasonable but the MCO does not give an item - treat the reference as unverified. Wording of the legacy \"approved BCP waiver effective DD MMM YY\" (md:4994) is replaced by 066/26 3.g.5.",
+    "note": "MARADMIN 066/26 neither mentions nor revokes this comment. The MCO gives no Item reference; the tool uses 8f, so confirm it with your reporting chain. The legacy \"approved BCP waiver effective DD MMM YY\" wording is replaced by MARADMIN 066/26 para 3.g.5.",
     "author": "RS",
     "selectable": true
   },
@@ -683,7 +683,7 @@ const DIRECTED_COMMENT_CATALOG = [
     "requiredWording": "The MRO has been assigned to the Military Appearance Program.",
     "source": "MCO 1610.7B ch.4 para 18b(6)(c) md:5009-5010; ch.5 para 10c(6)(c) md:6651-6652",
     "trigger": "MRO assigned to the Military Appearance Program (adverse) or fails military appearance standards.",
-    "note": "Item reference unverified (MCO gives none). The 18b(6)(c) text also says comment \"The MRO is not within body composition standards.\" when appearance standards are not met - superseded wording applies only to body composition (066/26).",
+    "note": "The MCO gives no Item reference; confirm it with your reporting chain. Para 18b(6)(c) also says to comment \"The MRO is not within body composition standards.\" when appearance standards are not met - the superseded wording applies only to body composition (MARADMIN 066/26).",
     "author": "RS",
     "selectable": true
   },
@@ -698,7 +698,7 @@ const DIRECTED_COMMENT_CATALOG = [
     "requiredWording": null,
     "source": "MCO 1610.7B ch.4 para 4h(6)(c) md:2634-2649; para 18b(6)(c) md:4994-5004",
     "trigger": "LEGACY (superseded by MARADMIN 066/26 para 3.g): \"MRO is exempt from body fat limits due to his/her PFT and CFT scores\" / \"MRO is within body fat limits due to the one percent allowance given for his/her PFT and CFT scores.\" / \"MRO has an approved BCP waiver effective DD MMM YY.\"",
-    "note": "Physical performance considerations are now folded into the 8f \"within standards\" comment (066/26 3.g.2). Inference; unverified that the legacy strings are fully retired.",
+    "note": "Physical performance considerations are now part of the 8f \"within standards\" comment (MARADMIN 066/26 para 3.g.2). Shown for reference only; use the current body composition comments.",
     "author": "RS",
     "selectable": false,
     "prefixExempt": true
@@ -852,7 +852,7 @@ const DIRECTED_COMMENT_CATALOG = [
     "requiredWording": "Remedially Promoted YYYYMMDD, DOR YYYYMMDD",
     "source": "MCO 1610.7B ch.6 para 6 md:6988-7004",
     "trigger": "Remedial promotion (GC or DC occasion).",
-    "note": "Quoted example \"Remedially Promoted 20090602, DOR 20081001\". Item reference unverified (MCO gives none).",
+    "note": "Example from the order: \"Remedially Promoted 20090602, DOR 20081001\". The MCO gives no Item reference; confirm it with your reporting chain.",
     "author": "RS",
     "selectable": true,
     "prefixExempt": true
@@ -909,7 +909,7 @@ const DIRECTED_COMMENT_CATALOG = [
     "requiredWording": null,
     "source": "MCO 1610.7B ch.5 para 5f(2)(b)(4) md:5799-5803",
     "trigger": "Second/subsequent reportable alcohol misuse more than three years after a previous occurrence (reported on next occasion).",
-    "note": "Exact wording and Item reference not prescribed - unverified.",
+    "note": "The order prescribes no wording or Item reference. Confirm with your reporting chain.",
     "author": "RS",
     "selectable": true
   },
