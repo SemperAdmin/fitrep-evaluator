@@ -73,13 +73,17 @@ test('Concise is shorter than Comprehensive and does not pad', () => {
   const comp = Gen.generate('comprehensive', results, [], { random: fixedRng });
   assert.ok(words(concise) < words(comp), words(concise) + ' vs ' + words(comp));
   assert.ok(words(concise) < 100, 'concise stays concise: ' + words(concise));
-  assert.ok(words(comp) >= 200, 'comprehensive keeps the original 200-word target: ' + words(comp));
+  // Padding toward 200 words uses only sentences not already in the text
+  // (29 Nov 2026): it no longer repeats the RS's justifications or invents
+  // accomplishments, so a short evaluation can land under 200.
+  assert.ok(words(comp) >= 2 * words(concise), 'comprehensive is the long form: ' + words(comp));
   assert.ok(words(comp) <= 400);
 });
 
-test('promotion-focused keeps the original 200-400 word padding', () => {
+test('promotion-focused pads toward 200 and never passes 400', () => {
+  const concise = Gen.generate('concise', results, [], { random: fixedRng });
   const t = Gen.generate('promotion-focused', results, [], { random: fixedRng });
-  assert.ok(words(t) >= 200 && words(t) <= 400, String(words(t)));
+  assert.ok(words(t) >= 2 * words(concise) && words(t) <= 400, String(words(t)));
 });
 
 test('comprehensive names standout traits and key accomplishments', () => {

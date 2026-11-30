@@ -17,9 +17,22 @@
  *  - the "Build Section I" menu replaces the single Build button.
  *
  * The canned pools use superlatives that the live style check flags
- * (MCO 1610.7B ch. 4 par. 13c(2)); that is expected, the pools are unchanged,
- * and the check stays advisory. Output is plain prose, never a
- * "Section - Trait:" list.
+ * (MCO 1610.7B ch. 4 par. 13c(2)); that is expected and the check stays
+ * advisory. Output is plain prose, never a "Section - Trait:" list.
+ *
+ * Fixes of 29 Nov 2026 (output read on the live app):
+ *  - the RS's justification sentences go in as written, as whole sentences:
+ *    they were lowercased ("ssgt notional") and spliced after "MRO" or
+ *    "the Marine for" into broken sentences;
+ *  - a justification sentence is used once, not repeated across the
+ *    performance line, the key accomplishments and the padding;
+ *  - no grade letters in the prose ("courage (F)");
+ *  - pool lines that stated facts the RS never gave are removed (hand
+ *    selected for critical billets, recruiting duty, commissioning program,
+ *    "mastered section responsibilities", an "outstanding" opening in the
+ *    middle tier, "above-zone"), and the RS's own sentences replace the
+ *    canned performance line whenever there are any;
+ *  - the promotion line is fixed per performance tier, not drawn at random.
  *
  * Load after js/headerMenus.js and js/sectionI.js.
  */
@@ -47,7 +60,6 @@
               "A superior performer whose dedication to excellence and professional competence set the standard for others."
           ],
           performance: [
-              "Hand selected to assume critical billets, MRO completely outperformed peers in every season.",
               "Demonstrates exceptional technical and tactical proficiency in all assigned duties.",
               "A superb technician with impressive MOS and professional skills.",
               "Consistently produces quality results while measurably improving unit performance."
@@ -55,11 +67,9 @@
           leadership: [
               "Demonstrates impeccable moral character and matchless ability among peers to lead and inspire Marines and Sailors.",
               "Provides inspirational leadership that motivates subordinates to achieve their highest potential.",
-              "An absolute technical expert whose professional skill rivals that of an officer.",
               "Serves as an exemplary role model, consistently demonstrating Marine Corps values."
           ],
           character: [
-              "The Corps could not find a finer ambassador for recruiting duty.",
               "Demonstrates unwavering integrity and embodies Marine Corps values in all actions.",
               "Shows exceptional courage and moral strength in challenging situations.",
               "Maintains the highest standards of personal and professional conduct."
@@ -67,20 +77,16 @@
           promotion: [
               "An absolute must for promotion.",
               "My highest recommendation for promotion.",
-              "Highly recommended for any officer commissioning program.",
               "Recommended for promotion without reservation and selection for advanced training opportunities."
           ]
       },
       middle: {
           openings: [
-              "A talented Marine whose performance during the period was outstanding.",
               "A mature and dedicated Marine who performs duties with professionalism and attention to detail.",
               "A conscientious Marine who demonstrates solid performance and commitment to mission accomplishment.",
               "A dependable Marine who maintains appropriate standards and contributes positively to unit effectiveness."
           ],
           performance: [
-              "MRO quickly mastered section responsibilities and guided section to superior results.",
-              "A superb technician with impressive MOS and professional skills, MRO directed the various administrative and training requirements of the unit with impressive precision.",
               "Maintains required standards and contributes effectively to unit mission accomplishment.",
               "Exhibits reliable performance and adaptability in various operational environments."
           ],
@@ -112,8 +118,7 @@
           performance: [
               "Demonstrates the leadership and technical skills required to accomplish assigned billet responsibilities.",
               "Shows understanding of fundamental duties but needs improvement in execution.",
-              "Performs routine tasks adequately but requires supervision for complex assignments.",
-              "Directs the various administrative and training requirements of the unit with limited guidance."
+              "Performs routine tasks adequately but requires supervision for complex assignments."
           ],
           leadership: [
               "Demonstrates basic leadership potential but requires continued development.",
@@ -319,7 +324,7 @@
       // 2) Standout-trait sentences with grades
       if (patterns.standoutTraits && patterns.standoutTraits.length > 0) {
           const top = patterns.standoutTraits.slice(0, 3);
-          const traitList = top.map(t => `${t.trait.toLowerCase()} (${t.grade})`);
+          const traitList = top.map(t => t.trait);
           if (traitList.length === 1) {
               pool.push(`Exceptional performance in ${traitList[0]} sets a clear example for peers and contemporaries.`);
           } else if (traitList.length === 2) {
@@ -331,24 +336,15 @@
 
       // 3) Accomplishment-driven detail sentences
       if (accomplishments && accomplishments.length > 0) {
-          accomplishments.slice(0, 4).forEach((acc, idx) => {
-              const text = String(acc.accomplishment || '').trim();
-              if (text.length === 0) return;
-              const phrase = text.charAt(0).toLowerCase() + text.slice(1);
-              const cleaned = phrase.replace(/[.!?]+$/, '');
-              if (idx === 0) {
-                  pool.push(`In ${acc.section.toLowerCase()}, MRO ${cleaned}.`);
-              } else if (idx === 1) {
-                  pool.push(`Within ${acc.section.toLowerCase()}, the Marine ${cleaned}.`);
-              } else {
-                  pool.push(`Additional contribution in ${acc.section.toLowerCase()} where the Marine ${cleaned}.`);
-              }
+          accomplishments.slice(0, 4).forEach((acc) => {
+              const sentence = asSentence(acc.accomplishment);
+              if (!sentence || workingComment.includes(sentence.slice(0, -1))) return;
+              if (pool.indexOf(sentence) === -1) pool.push(sentence);
           });
       }
 
       // 4) Tier-based synthesis sentences
       if (analysis.tier === 'top') {
-          pool.push(`Performance reflects an exceptional grasp of duties and an above-zone level of professional maturity.`);
           pool.push(`Operates with minimal supervision and consistently produces results that exceed billet requirements.`);
           pool.push(`Carries the bearing and judgment of a senior Marine and serves as a force multiplier within the command.`);
       } else if (analysis.tier === 'middle') {
@@ -418,56 +414,39 @@
           } else if (patterns.standoutTraits.length >= 3) {
               promotionStatement = "My highest recommendation for promotion.";
           } else {
-              const topStatements = [
-                  "Highly recommended for promotion.",
-                  "Promote at first opportunity.",
-                  "An absolute must for promotion."
-              ];
-              promotionStatement = getRandomFromArray(topStatements);
-          }
-        
-          // Add additional endorsements for exceptional performers
-          if (patterns.consistentPerformer && patterns.strongestAreas.length >= 3) {
-              promotionStatement += " Highly recommended for any officer commissioning program.";
+              promotionStatement = "Promote at first opportunity.";
           }
         
       } else if (performanceTier === 'middle') {
-          if (patterns.strongestAreas.length >= 2) {
-              const middleStatements = [
-                  "Highly recommended for promotion and billets of increased responsibility.",
-                  "Strongly recommended for promotion."
-              ];
-              promotionStatement = getRandomFromArray(middleStatements);
-          } else {
-              const standardStatements = [
-                  "Highly recommended for promotion.",
-                  "Promote at first opportunity."
-              ];
-              promotionStatement = getRandomFromArray(standardStatements);
-          }
+          promotionStatement = patterns.strongestAreas.length >= 2
+              ? "Recommended for promotion and billets of increased responsibility."
+              : "Recommended for promotion.";
         
       } else if (performanceTier === 'developing') {
           if (patterns.developmentAreas.length > 2) {
               promotionStatement = "Promote.";
           } else {
-              const developingStatements = [
-                  "Recommended for promotion.",
-                  "Promote with peers.",
-                  "Promote."
-              ];
-              promotionStatement = getRandomFromArray(developingStatements);
+              promotionStatement = "Promote with peers.";
           }
       }
     
       return promotionStatement;
   }
 
-  function getRandomFromArray(array) {
-      return array[Math.floor(rng() * array.length)];
-  }
-
   function getRandomTemplate(templates) {
       return templates[Math.floor(rng() * templates.length)];
+  }
+
+  /**
+   * One of the RS's justification sentences as a whole sentence, as written:
+   * first letter capitalized, one closing period, nothing lowercased.
+   * @param {string} text A sentence from a justification.
+   * @returns {string}
+   */
+  function asSentence(text) {
+      const t = String(text || '').trim().replace(/[.!?]+$/, '');
+      if (!t) return '';
+      return t.charAt(0).toUpperCase() + t.slice(1) + '.';
   }
 
   /**
@@ -494,26 +473,24 @@
     }
     comment += opening + ' ';
 
-    // Performance section with specific accomplishments
-    if (patterns.strongestAreas.includes('mission') && accomplishments.length > 0) {
-        const missionAccomplishments = accomplishments.filter(a => a.sectionKey === 'mission');
-        if (missionAccomplishments.length > 0) {
-            comment += `MRO ${missionAccomplishments[0].accomplishment.toLowerCase()}. `;
-        } else {
-            comment += getRandomTemplate(templates.performance) + ' ';
-        }
-    } else {
-        comment += getRandomTemplate(templates.performance) + ' ';
-    }
+    // The RS's own sentences, each used once and kept as written.
+    const used = new Set();
+    const own = (list) => {
+        const a = list.find(x => !used.has(asSentence(x.accomplishment)));
+        if (!a) return '';
+        const sentence = asSentence(a.accomplishment);
+        used.add(sentence);
+        return sentence;
+    };
+
+    // Performance: a mission accomplishment sentence of the RS's, else any of theirs, else the pool.
+    const perf = own(accomplishments.filter(a => a.sectionKey === 'mission')) || own(accomplishments);
+    comment += (perf || getRandomTemplate(templates.performance)) + ' ';
 
     // Leadership section - enhanced based on leadership performance
     if (patterns.leadershipFocus || style === 'comprehensive' || analysis.tier === 'top') {
-        const leadershipAccomplishments = accomplishments.filter(a => a.sectionKey === 'leadership');
-        if (leadershipAccomplishments.length > 0 && style !== 'concise') {
-            comment += `${leadershipAccomplishments[0].accomplishment}. `;
-        } else {
-            comment += getRandomTemplate(templates.leadership) + ' ';
-        }
+        const lead = style !== 'concise' ? own(accomplishments.filter(a => a.sectionKey === 'leadership')) : '';
+        comment += (lead || getRandomTemplate(templates.leadership)) + ' ';
     }
 
     // Character section - adapt based on character grades
@@ -525,19 +502,20 @@
 
     // Add specific standout traits for comprehensive style
     if (style === 'comprehensive' && patterns.standoutTraits.length > 0) {
-        const traitText = patterns.standoutTraits.map(t => `${t.trait.toLowerCase()} (${t.grade})`).slice(0, 2).join(' and ');
+        const traitText = patterns.standoutTraits.map(t => t.trait).slice(0, 2).join(' and ');
         comment += `Particularly noteworthy performance in ${traitText}. `;
     }
 
     // Add multiple accomplishments for comprehensive comments
-    if (style === 'comprehensive' && accomplishments.length > 1) {
-        const topAccomplishments = accomplishments.slice(0, 3);
-        const achievementTexts = topAccomplishments.map(a => a.accomplishment.toLowerCase());
-
-        if (achievementTexts.length === 2) {
-            comment += `Key accomplishments include: ${achievementTexts[0]} and ${achievementTexts[1]}. `;
-        } else if (achievementTexts.length >= 3) {
-            comment += `Key accomplishments include: ${achievementTexts[0]}, ${achievementTexts[1]}, and ${achievementTexts[2]}. `;
+    if (style === 'comprehensive') {
+        const more = [];
+        accomplishments.forEach(a => {
+            const sentence = asSentence(a.accomplishment);
+            if (more.length < 3 && !used.has(sentence) && more.indexOf(sentence) === -1) more.push(sentence);
+        });
+        if (more.length > 0) {
+            more.forEach(x => used.add(x));
+            comment += `Key accomplishments include: ${more.map(x => x.slice(0, -1)).join('; ')}. `;
         }
     }
 
