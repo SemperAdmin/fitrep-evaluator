@@ -201,7 +201,7 @@ For questions, open an issue at https://github.com/SemperAdmin/fitrep-evaluator/
     terms: `# Terms of Service
 
 **Effective Date:** June 2, 2026
-**Last Updated:** November 27, 2026
+**Last Updated:** December 3, 2026
 
 ## 1. Agreement to Terms
 
@@ -230,7 +230,7 @@ You agree to:
 
 ## 5. Limitation of Liability
 
-**TO THE EXTENT PERMITTED BY LAW, THE DEVELOPER AND SPONSORING COMMAND SHALL NOT BE LIABLE FOR:**
+**TO THE EXTENT PERMITTED BY LAW, THE DEVELOPER SHALL NOT BE LIABLE FOR:**
 - Any damages arising from your use of this Application
 - Loss of data or business interruption
 - Any claim from misuse or violation of these terms
@@ -251,7 +251,7 @@ For questions, open an issue at https://github.com/SemperAdmin/fitrep-evaluator/
     disclaimer: `# As-Is Disclaimer
 
 **Effective Date:** June 2, 2026
-**Last Updated:** November 27, 2026
+**Last Updated:** December 3, 2026
 
 ## Critical Disclaimer
 
@@ -312,7 +312,7 @@ The Application provides **no warranty** regarding:
 
 ## Use at Your Own Risk
 
-You assume all risks. The developer and sponsoring command assume **no liability** for:
+You assume all risks. The developer assumes **no liability** for:
 - Your use of the methodology
 - Decisions made based on output
 - Misuse or unauthorized use of output

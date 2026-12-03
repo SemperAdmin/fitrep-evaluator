@@ -1,7 +1,7 @@
 # As-Is Disclaimer: FITREP Evaluator Methodology Aid
 
 **Effective Date:** June 2, 2026  
-**Last Updated:** November 27, 2026
+**Last Updated:** December 3, 2026
 
 ---
 
@@ -83,7 +83,7 @@ The Application provides **no warranty** regarding:
 
 ## Use at Your Own Risk
 
-You use this Application entirely at your own risk. The developer and sponsoring command assume **no liability** for:
+You use this Application entirely at your own risk. The developer assumes **no liability** for:
 
 - Your use of the methodology
 - Decisions made based on Application output
@@ -99,7 +99,7 @@ By accessing this Application, you acknowledge and accept:
 3. You will not enter or act on real personnel data.
 4. You will not submit Application output as an official Fitness Report.
 5. You assume all risks associated with using the methodology.
-6. You release the developer and sponsoring command from all liability.
+6. You release the developer from all liability.
 
 ## No Claims or Representations
 
