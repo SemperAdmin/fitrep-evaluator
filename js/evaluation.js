@@ -201,11 +201,16 @@ function requireLegalConsent() {
 
 function startEvaluation() {
     if (!requireLegalConsent()) return;
+    try { if (window.FitrepAssistantPanel && typeof window.FitrepAssistantPanel.resetAll === 'function') window.FitrepAssistantPanel.resetAll(); } catch (_) { if (typeof logError === 'function') logError(_); }
     const marineName = document.getElementById('marineNameInput').value.trim();
     const fromDate = document.getElementById('fromDateInput').value;
     const toDate = document.getElementById('toDateInput').value;
     const selection = document.getElementById('reportingSeniorSelect').value;
-    const evaluatorName = document.getElementById('evaluatorNameInput').value.trim();
+    // The visible Reporting Senior field is evaluatorCombinedInput ("rank name"); the
+    // hidden evaluatorNameInput only carries a restored draft's value.
+    const combinedEl = document.getElementById('evaluatorCombinedInput');
+    const evaluatorName = document.getElementById('evaluatorNameInput').value.trim()
+        || (combinedEl ? combinedEl.value.trim() : '');
     const marineRank = document.getElementById('marineRankSelect') ? document.getElementById('marineRankSelect').value : '';
     // New: capture occasion type selected in setup
     const occasionType = document.getElementById('evaluationOccasionSetup') 
@@ -215,6 +220,21 @@ function startEvaluation() {
     if (!marineName || !fromDate || !toDate || !selection || !marineRank || !occasionType) {
         alert('Please complete Marine info, dates, rank, and occasion before beginning the evaluation.');
         return;
+    }
+
+    // The period must run forward. Dates are YYYY-MM-DD, which compare as text.
+    if (toDate < fromDate) {
+        alert('The reporting period end date must be on or after the start date.');
+        return;
+    }
+    // MCO 1610.7B ch.3 para 5c (docs/MCO_1610.7B.md:1598-1600) and the Section I
+    // block-by-block guidance (docs/MCO_1610.7B.md:4897-4898): a report covering
+    // 89 days or less is an exception, and the RS must indicate and explain it.
+    // A warning only: the RS may continue.
+    const periodDays = Math.round((Date.parse(toDate + 'T00:00:00Z') - Date.parse(fromDate + 'T00:00:00Z')) / 86400000) + 1;
+    if (periodDays <= 89) {
+        const proceed = confirm('This reporting period is ' + periodDays + ' days. MCO 1610.7B requires the RS to indicate and explain, in Section I, an observed report covering 89 days or less as an exception (ch. 3 para 5c; Section I guidance), with a directed comment where applicable. Continue?');
+        if (!proceed) return;
     }
 
     // Rank/occasion rules per MCO 1610.7B ch.3 (docs/MCO_1610.7B.md:1185-1220,1454-1461,1508-1511)
@@ -238,12 +258,22 @@ function startEvaluation() {
         fromDate,
         toDate,
         evaluatorName,
+        // Whether Section H applies. When false the summary and export say N/O.
+        sectionHApplies: selection === 'yes',
         // New: store occasion in evaluationMeta
         occasionType
     });
     
     isReportingSenior = (selection === 'yes');
     initializeTraits();
+    // No traits loaded (missing or broken trait data). initializeTraits has
+    // already shown the error toast. Stay on setup rather than hiding it and
+    // rendering an empty list, which opened a blank review screen.
+    if (allTraits.length === 0) return;
+    // The setup values now live in evaluationMeta, so the setup form holds no
+    // unsaved changes. Without this, Begin Evaluation asked "Navigate anyway?"
+    // and Cancel left a blank page.
+    try { if (global.UIStates && typeof global.UIStates.clearDirty === 'function') global.UIStates.clearDirty(); } catch (_) { if (typeof logError === 'function') logError(_); }
     
     const setupEl = document.getElementById('setupCard');
     if (setupEl) setupEl.style.display = 'none';
@@ -300,6 +330,9 @@ function syncOccasionAvailability() {
                 : null;
             if (check && check.message) showToast(check.message, 'warning');
         }
+        // Section H applies to reporting officials; enlisted are normally N/O.
+        const note = document.getElementById('sectionHEnlistedNote');
+        if (note) note.hidden = !/^(Pvt|PFC|LCpl|Cpl|Sgt|SSgt|GySgt|MSgt|1stSgt|MGySgt|SgtMaj)$/.test(rank);
     } catch (_) { if (typeof logError === 'function') logError(_); }
 }
 
@@ -315,7 +348,7 @@ function initializeTraits() {
     }
 
     if (!firepData.sections || typeof firepData.sections !== 'object') {
-        console.error('firepData.sections is missing or invalid:', firepData);
+        console.error('firepData.sections is missing or invalid.');
         showToast('Error loading trait sections. Please refresh the page.', 'error');
         return;
     }
@@ -388,10 +421,6 @@ function renderCurrentTrait() {
 
     const trait = traitBeingReevaluated || allTraits[currentTraitIndex];
     
-    // Debug logging
-    console.log('Current trait:', trait);
-    console.log('Current evaluation level:', currentEvaluationLevel);
-    console.log('Grade descriptions:', trait.gradeDescriptions);
     
     // Use trait-specific grade description, fallback to generic if not available
     let gradeDescription = '';
@@ -648,6 +677,8 @@ function finalizeTrait(grade) {
 
 function showJustificationModal() {
     const modal = document.getElementById('justificationModal');
+    // The dialog is reused for every trait: open GunnyBot's answer fresh each time.
+    try { if (window.FitrepAssistantPanel && typeof window.FitrepAssistantPanel.resetField === 'function') window.FitrepAssistantPanel.resetField('justification'); } catch (_) { if (typeof logError === 'function') logError(_); }
     const trait = pendingEvaluation.trait;
     
     document.getElementById('justificationTitle').textContent = 
@@ -1132,7 +1163,7 @@ function showSummary() {
         <strong>Marine:</strong> ${safeMarine} | 
         <strong>Period:</strong> ${safeFrom} to ${safeTo} | 
         <strong>Reporting Senior:</strong> ${safeEvaluator} | 
-        <strong>Completed:</strong> ${new Date().toLocaleDateString()}
+        <strong>Completed:</strong> ${new Date().toLocaleDateString()}${evaluationMeta.sectionHApplies === false ? ' | <strong>Section H:</strong> N/O' : ''}
     `;
 
     // Recompute adverse designation from current state (now includes any
@@ -1144,6 +1175,10 @@ function showSummary() {
             notice.hidden = !f.isAdverse;
             notice.textContent = f.isAdverse ? buildAdverseNoticeText(f) : '';
         }
+    } catch (_) { if (typeof logError === 'function') logError(_); }
+
+    try {
+        if (typeof renderKeyingChecklist === 'function') renderKeyingChecklist();
     } catch (_) { if (typeof logError === 'function') logError(_); }
 
     const summaryGrid = document.getElementById('summaryGrid');
@@ -1235,6 +1270,37 @@ const EvaluationAPI = {
     proceedToDirectedComments,
     showSummary,
     /**
+     * Snapshot of the closure-private navigation state, for save/resume
+     * (js/persistence.js, CHARTER-AMENDMENT-002.md).
+     * @returns {{currentTraitIndex: number, currentEvaluationLevel: string, isInReviewMode: boolean}}
+     */
+    captureNavState() {
+        return {
+            currentTraitIndex: currentTraitIndex,
+            currentEvaluationLevel: currentEvaluationLevel,
+            isInReviewMode: isInReviewMode
+        };
+    },
+    /**
+     * Rebuild the trait list and navigation state from a resumed draft.
+     * evaluationMeta must already hold the resumed setup details.
+     * @param {{currentTraitIndex: number, currentEvaluationLevel: string}} nav Validated navigation state.
+     * @returns {number} How many traits were built.
+     */
+    applyNavState(nav) {
+        isReportingSenior = evaluationMeta.sectionHApplies === true;
+        pendingEvaluation = null;
+        traitBeingReevaluated = null;
+        reevaluationReturnTo = null;
+        isInReviewMode = false;
+        initializeTraits();
+        const idx = Number(nav && nav.currentTraitIndex);
+        currentTraitIndex = Number.isInteger(idx) ? Math.max(0, Math.min(idx, allTraits.length)) : 0;
+        const level = nav && nav.currentEvaluationLevel;
+        currentEvaluationLevel = (typeof level === 'string' && /^[A-G]$/.test(level)) ? level : 'B';
+        return allTraits.length;
+    },
+    /**
      * Read-only view of internal state for debugging.
      */
     state: {
@@ -1306,10 +1372,22 @@ function isEvaluationInProgress() {
     return Object.keys(evaluationResults).length > 0;
 }
 
+/**
+ * Whether the in-progress work is safely in the local draft
+ * (CHARTER-AMENDMENT-002.md). Flushes any pending autosave first.
+ * @returns {boolean} True when the draft on this device is current.
+ */
+function isDraftSaved() {
+    try {
+        return !!(global.FitrepDraft && typeof global.FitrepDraft.flush === 'function' && global.FitrepDraft.flush());
+    } catch (_) { return false; }
+}
+
 // Warn before a refresh or navigation silently discards in-progress work.
 if (typeof global.addEventListener === 'function') {
     global.addEventListener('beforeunload', function (event) {
         if (!isEvaluationInProgress()) return undefined;
+        if (isDraftSaved()) return undefined;
         event.preventDefault();
         // Legacy browsers require returnValue to be set to trigger the prompt.
         event.returnValue = '';

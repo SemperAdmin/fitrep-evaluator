@@ -64,9 +64,16 @@ b. No public-internet deployment. The artifact runs on developer-controlled work
 
 c. No external persistence. The artifact contains no fetch, XMLHttpRequest, WebSocket, localStorage, sessionStorage, or IndexedDB writes. The bundled package.json contains no dependencies for cloud database clients, authentication providers, or session managers.
 
+   Amended by CHARTER-AMENDMENT-001.md: two same-origin helper calls are permitted, from a loopback page only.
+   Amended by CHARTER-AMENDMENT-002.md: one localStorage key (`fitrep.draft.v1`) is permitted for save and resume on this device.
+
+   Amended by CHARTER-AMENDMENT-003.md: one more localStorage key (`fitrep.settings.v1`) is permitted for the user's default Reporting Senior and light or dark mode. Exactly these two keys, nothing else.
+
 d. No account creation, login, or password handling. The profile element is removed in its entirety.
 
 e. No data export. PDF export, CSV export, voice input transcription to third parties, and clipboard write operations are removed.
+
+   Amended by CHARTER-AMENDMENT-002.md: the user may download, and load back, one JSON file holding the work in progress.
 
 f. No use against authorized FITREP processes. Outputs of the PoC are not submitted up the chain of command, attached to authorized fitness reports, or used to influence personnel decisions.
 

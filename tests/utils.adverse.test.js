@@ -18,6 +18,13 @@ if (typeof global.buildAdverseNoticeText !== 'function') {
   throw new Error('buildAdverseNoticeText not loaded');
 }
 
+// Stand-in for the catalog table the page loads from js/directedComments.js.
+global.directedComments = {
+  'promotion-not-recommended-any-time': { title: 'Not recommended for promotion at any time', reference: 'Item 7b', adverse: true },
+  'body-comp-not-within-standards': { title: 'Body composition: not within standards', reference: 'Item 8e and 8f', adverse: true },
+  'body-comp-within-standards': { title: 'Body composition: within WHtR standard', reference: 'Item 8e', adverse: false }
+};
+
 function reset() {
   global.evaluationResults = {};
   global.evaluationMeta = {
@@ -78,30 +85,24 @@ global.evaluationResults = {
 };
 assert(global.getAdverseFindings().isAdverse === false, 'low average alone is not adverse');
 
-// (3) selectedDirectedComments=['not_recommended'] with no A -> adverse.
+// (3) an adverse directed comment with no A -> adverse.
 reset();
 global.evaluationResults = {
   t1: { section: 'Section D', trait: 'Performance', grade: 'B', gradeNumber: 2, justification: 'x' }
 };
-global.selectedDirectedComments = ['not_recommended'];
+global.selectedDirectedComments = ['promotion-not-recommended-any-time'];
 f = global.getAdverseFindings();
-assert(f.isAdverse === true, 'not_recommended directed comment should be adverse');
+assert(f.isAdverse === true, 'adverse directed comment should be adverse');
 assert(f.reasons.some(r => /Not recommended for promotion/.test(r)), 'reason should mention not recommended');
 
-// (4) body_composition with the exceeds option -> adverse; in-standards -> not.
-reset();
-global.evaluationResults = {
-  t1: { section: 'Section D', trait: 'Performance', grade: 'B', gradeNumber: 2, justification: 'x' }
-};
-global.selectedDirectedComments = ['body_composition'];
-global.directedCommentsData = { body_composition: { selectedOption: 'exceeds_whtr_and_body_fat' } };
-assert(global.getAdverseFindings().isAdverse === true, 'body_composition exceeds option should be adverse');
+// (4) body composition: failing comment adverse; in-standards comment not.
+global.selectedDirectedComments = ['body-comp-not-within-standards'];
+assert(global.getAdverseFindings().isAdverse === true, 'body composition not within standards should be adverse');
+global.selectedDirectedComments = ['body-comp-within-standards'];
+assert(global.getAdverseFindings().isAdverse === false, 'body composition within standards should NOT be adverse');
 
-global.directedCommentsData = { body_composition: { selectedOption: 'whtr_in_standards' } };
-assert(global.getAdverseFindings().isAdverse === false, 'body_composition in-standards option should NOT be adverse');
-
-// (4b) body_composition with no option selected -> not adverse.
-global.directedCommentsData = { body_composition: {} };
-assert(global.getAdverseFindings().isAdverse === false, 'body_composition with no option should not be adverse');
+// (4b) unknown key -> not adverse.
+global.selectedDirectedComments = ['no-such-comment'];
+assert(global.getAdverseFindings().isAdverse === false, 'unknown key should not be adverse');
 
 console.log('adverse findings test passed');

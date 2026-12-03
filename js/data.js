@@ -177,12 +177,11 @@ const firepData = {
 // Data verification function
 function verifyFirepData() {
     console.log('=== FITREP Data Verification ===');
-    console.log('firepData object:', firepData);
     console.log('Number of sections:', Object.keys(firepData.sections).length);
     
     Object.keys(firepData.sections).forEach(sectionKey => {
         const section = firepData.sections[sectionKey];
-        console.log(`Section ${sectionKey} (${section.title}):`, section);
+        console.log(`Section ${sectionKey} (${section.title})`);
         console.log(`  Traits in section ${sectionKey}:`, Object.keys(section.traits).length);
         
         Object.keys(section.traits).forEach(traitKey => {

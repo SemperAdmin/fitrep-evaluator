@@ -8,7 +8,7 @@
    - The chrome is position: sticky at top of the viewport.
    - The banner sits on top as a single thin line.
    - The header sits directly below in a SINGLE ROW at desktop widths:
-     [Logo] [Title + Subtitle + Credit inline] [Help Video Theme controls]
+     [Logo] [Title + Subtitle + Credit inline] [header menus]
    - Total chrome height target: ~58 pixels (banner 22 + header 36).
    - At narrow viewports the header falls back to a stacked layout.
    ============================================================================= */
@@ -54,18 +54,21 @@
 }
 
 #stickyChrome .header-logo {
-  height: 36px;
+  height: 40px;
   width: auto;
   flex-shrink: 0;
   display: block;
 }
 
+/* Title over tagline, the two lines together as tall as the logo. */
 #stickyChrome .header-titles {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  height: 40px;
   min-width: 0;
-  flex-wrap: nowrap;
   overflow: hidden;
 }
 
@@ -93,7 +96,7 @@
 
 #stickyChrome .header-subtitle {
   font-family: var(--font-body);
-  font-size: var(--text-xs);
+  font-size: 13px;
   color: var(--color-muted-foreground);
   margin: 0;
   line-height: 1;
@@ -125,127 +128,7 @@
   }
 }
 
-/* --- Info row -------------------------------------------------------------- */
-#stickyChrome .header-info {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  flex-wrap: nowrap;
-  flex-shrink: 0;
-}
-
-@media (max-width: 960px) {
-  #stickyChrome .header-info {
-    width: 100%;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-  }
-}
-
-#stickyChrome .header-divider {
-  color: var(--color-border-strong);
-  font-weight: 700;
-  user-select: none;
-  font-size: var(--text-xs);
-  line-height: 1;
-}
-
-#stickyChrome .header-link,
-#stickyChrome .header-link.header-link--button,
-#stickyChrome button.header-link {
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--color-foreground);
-  text-decoration: none;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  line-height: 1;
-  transition: color var(--motion-fast) var(--easing-out),
-              background var(--motion-fast) var(--easing-out);
-}
-
-#stickyChrome .header-link:hover,
-#stickyChrome button.header-link:hover {
-  color: var(--color-usmc-scarlet);
-  background: color-mix(in srgb, var(--color-usmc-scarlet) 8%, transparent);
-}
-
-#stickyChrome .header-link:focus-visible,
-#stickyChrome button.header-link:focus-visible {
-  outline: 3px solid var(--color-ring);
-  outline-offset: 2px;
-}
-
-#stickyChrome .header-link .link-icon {
-  flex-shrink: 0;
-  color: var(--color-usmc-scarlet);
-  width: 14px;
-  height: 14px;
-}
-
-#stickyChrome .header-link.header-link--button .link-icon {
-  color: var(--color-marine-blue);
-}
-
-body.dark #stickyChrome .header-link.header-link--button .link-icon {
-  color: var(--color-marine-blue-100);
-}
-
-/* --- Theme toggle ---------------------------------------------------------- */
-#stickyChrome .theme-toggle {
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-chip);
-  padding: 4px 10px;
-  color: var(--color-foreground);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  line-height: 1;
-  transition: background var(--motion-fast) var(--easing-out),
-              border-color var(--motion-fast) var(--easing-out),
-              color var(--motion-fast) var(--easing-out);
-}
-
-#stickyChrome .theme-toggle:hover {
-  background: var(--color-muted);
-  border-color: var(--color-border-strong);
-}
-
-#stickyChrome .theme-toggle:focus-visible {
-  outline: 3px solid var(--color-ring);
-  outline-offset: 2px;
-}
-
-#stickyChrome .theme-toggle .theme-icon {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  color: var(--color-brass);
-}
-
-/* Show moon by default, sun when dark mode is active.
-   The .dark class is applied to body by toggleTheme(). */
-#stickyChrome .theme-toggle .theme-icon--sun {
-  display: none;
-}
-body.dark #stickyChrome .theme-toggle .theme-icon--moon {
-  display: none;
-}
-body.dark #stickyChrome .theme-toggle .theme-icon--sun {
-  display: inline-block;
-  color: var(--color-brass-300);
-}
+/* The header menus (File, GunnyBot, Export, Help, Settings) are styled in css/header-menus.css. */
 
 /* --- Navigation row (collapsed by default via [hidden]) ------------------- */
 #stickyChrome .header-nav {

@@ -164,6 +164,7 @@ function updateNavigationMenu() {
     Object.keys(navItems).forEach(navId => {
         const navItem = document.getElementById(navId);
         const step = navItems[navId];
+        if (!navItem) return; // the step buttons are not in the page; Resume and Load must not throw
         
         if (isStepAccessible(step)) {
             navItem.disabled = false;
@@ -207,7 +208,10 @@ function updateNavigationProgress() {
 }
 
 function toggleMenu() {
+    // The slide-out nav overlay was replaced by the header menus. Its element
+    // no longer exists, so this is a no-op unless a page still carries it.
     const overlay = document.getElementById('navMenuOverlay');
+    if (!overlay) return;
     overlay.classList.toggle(UI.CSS.ACTIVE);
     
     // Prevent body scroll when menu is open
@@ -291,7 +295,28 @@ function updateEvaluatorSetupDisplay() {
         combinedInput.value = (restoredRank ? (restoredRank + ' ') : '') + (restoredName || '');
         try { combinedInput.setAttribute('aria-hidden', 'false'); } catch (_) { if (typeof logError === "function") logError(_); }
     }
+    prefillReportingSenior();
 }
+
+/**
+ * Fill the Reporting Senior field from the saved default (Settings > Profile,
+ * CHARTER-AMENDMENT-003.md) when it is empty, or still holds the previous
+ * default this function put there. Never overwrites what the user typed.
+ */
+function prefillReportingSenior() {
+    const input = document.getElementById('evaluatorCombinedInput');
+    if (!input || !window.FitrepSettings) return;
+    const current = input.value.trim();
+    if (current !== '' && current !== (input.dataset.prefilled || '')) return;
+    const text = window.FitrepSettings.defaultRsText();
+    input.value = text;
+    input.dataset.prefilled = text;
+}
+
+try {
+    document.addEventListener('fitrep:settings-changed', prefillReportingSenior);
+    document.addEventListener('DOMContentLoaded', prefillReportingSenior);
+} catch (_) { if (typeof logError === "function") logError(_); }
 
 function showEvaluationStep() {
     try { document.body.classList.remove('home-mode'); } catch (_) { if (typeof logError === "function") logError(_); }
@@ -431,6 +456,7 @@ function initializeTouchHandlers() {
     document.addEventListener('touchstart', function(e) {
         const overlay = document.getElementById('navMenuOverlay');
         const menuBtn = document.getElementById('menuBtn');
+        if (!overlay || !menuBtn) return;
         
         if (overlay.classList.contains('active') && 
             !overlay.contains(e.target) && 
@@ -449,20 +475,23 @@ function initializeKeyboardNavigation() {
             const justificationModal = document.getElementById('justificationModal');
             const helpModal = document.getElementById('helpModal');
             
-            if (overlay.classList.contains('active')) {
+            if (overlay && overlay.classList.contains('active')) {
                 toggleMenu();
-            } else if (justificationModal.classList.contains('active')) {
+            } else if (justificationModal && justificationModal.classList.contains('active')) {
                 cancelJustification();
-            } else if (helpModal.classList.contains('active')) {
+            } else if (helpModal && helpModal.classList.contains('active')) {
                 closeHelpModal();
             }
         }
         
-        // Ctrl+S to save progress
+        // Ctrl+S saves the draft now (it also autosaves). CHARTER-AMENDMENT-002.
         if (e.ctrlKey && e.key === 's') {
             e.preventDefault();
-            saveProgress();
-            showToast('Progress saved!', 'success');
+            const draft = window.FitrepDraft;
+            const saved = !!(draft && typeof draft.flush === 'function' && draft.flush());
+            if (typeof showToast === 'function') {
+                showToast(saved ? 'Draft saved on this device.' : 'Nothing to save yet.', saved ? 'success' : 'info');
+            }
         }
     });
 }

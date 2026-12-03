@@ -28,11 +28,10 @@
   var CLICK_ACTIONS = {
     'open-help': function () { callGlobal('openHelpModal'); },
     'close-help': function () { callGlobal('closeHelpModal'); },
-    'toggle-theme': function () { callGlobal('toggleTheme'); },
     'start-evaluation': function () { callGlobal('startEvaluation'); },
     'proceed-directed-comments': function () { callGlobal('proceedToDirectedComments'); },
     'generate-section-i': function () { callGlobal('generateSectionIComment'); },
-    'regenerate-style': function (el) { callGlobal('regenerateWithStyle', [el.dataset.style]); },
+    'regenerate-style': function (el) { callGlobal('regenerateWithStyle', [el && el.dataset ? el.dataset.style : undefined]); },
     'finalize-section-i': function () { callGlobal('finalizeSectionI'); },
     'finalize-directed-comments': function () { callGlobal('finalizeDirectedComments'); },
     'print': function () { window.print(); },
@@ -62,9 +61,6 @@
   }
 
   var CHANGE_ACTIONS = {
-    'update-dynamic-comment': function (el) {
-      callGlobal('updateDynamicComment', [el.dataset.commentKey, el.value]);
-    },
     'update-directed-comment': updateDirectedComment,
     'accordion-toggle': function (el) {
       if (el.nextElementSibling) el.nextElementSibling.setAttribute('aria-expanded', el.checked);

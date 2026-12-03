@@ -1,104 +1,289 @@
-// Section I Comment Generation Functions
+// Section I Comment Scaffold and Style Check
+// MCO 1610.7B ch. 4 par. 13: mandatory comments first, then directed comments,
+// then additional comments. The scaffold only rearranges what the RS entered;
+// it never adds facts or descriptive wording. GunnyBot is the separate AI aid.
 let generatedSectionI = '';
-let currentGenerationStyle = 'comprehensive';
+// The style of the last Section I build: scaffold, comprehensive, concise or
+// promotion-focused. utils.js resets it and persistence.js saves it.
+let currentGenerationStyle = 'scaffold';
 
-// Section I Comment Templates
-const sectionITemplates = {
-    top: {
-        openings: [
-            "An immensely talented and effective Marine who operates at a level beyond the grasp of peers.",
-            "A highly motivated and technically proficient Marine whose performance significantly exceeds expectations.",
-            "An exceptional Marine who consistently demonstrates outstanding performance across all areas of responsibility.",
-            "A superior performer whose dedication to excellence and professional competence set the standard for others."
-        ],
-        performance: [
-            "Hand selected to assume critical billets, MRO completely outperformed peers in every season.",
-            "Demonstrates exceptional technical and tactical proficiency in all assigned duties.",
-            "A superb technician with impressive MOS and professional skills.",
-            "Consistently produces quality results while measurably improving unit performance."
-        ],
-        leadership: [
-            "Demonstrates impeccable moral character and matchless ability among peers to lead and inspire Marines and Sailors.",
-            "Provides inspirational leadership that motivates subordinates to achieve their highest potential.",
-            "An absolute technical expert whose professional skill rivals that of an officer.",
-            "Serves as an exemplary role model, consistently demonstrating Marine Corps values."
-        ],
-        character: [
-            "The Corps could not find a finer ambassador for recruiting duty.",
-            "Demonstrates unwavering integrity and embodies Marine Corps values in all actions.",
-            "Shows exceptional courage and moral strength in challenging situations.",
-            "Maintains the highest standards of personal and professional conduct."
-        ],
-        promotion: [
-            "An absolute must for promotion.",
-            "My highest recommendation for promotion.",
-            "Highly recommended for any officer commissioning program.",
-            "Recommended for promotion without reservation and selection for advanced training opportunities."
-        ]
-    },
-    middle: {
-        openings: [
-            "A talented Marine whose performance during the period was outstanding.",
-            "A mature and dedicated Marine who performs duties with professionalism and attention to detail.",
-            "A conscientious Marine who demonstrates solid performance and commitment to mission accomplishment.",
-            "A dependable Marine who maintains appropriate standards and contributes positively to unit effectiveness."
-        ],
-        performance: [
-            "MRO quickly mastered section responsibilities and guided section to superior results.",
-            "A superb technician with impressive MOS and professional skills, MRO directed the various administrative and training requirements of the unit with impressive precision.",
-            "Maintains required standards and contributes effectively to unit mission accomplishment.",
-            "Exhibits reliable performance and adaptability in various operational environments."
-        ],
-        leadership: [
-            "A mature and dedicated leader who provides a guiding and steadying influence on Marines and Sailors.",
-            "Shows sound judgment in routine situations and handles responsibilities competently.",
-            "Provides adequate supervision and guidance to assigned personnel.",
-            "Maintains professional demeanor and sets a positive example for junior Marines."
-        ],
-        character: [
-            "Maintains high standards of personal conduct and demonstrates Marine Corps values.",
-            "Shows good moral character and makes sound ethical decisions.",
-            "Demonstrates reliability and commitment to Marine Corps standards."
-        ],
-        promotion: [
-            "Highly recommended for promotion and billets of increased responsibility.",
-            "Ready for promotion and additional responsibilities commensurate with grade.",
-            "Recommend for continued professional development and promotion consideration.",
-            "Suitable for promotion and assignment to positions of increased responsibility."
-        ]
-    },
-    developing: {
-        openings: [
-            "An effective Marine who operates at a level expected of a Marine with rank and experience.",
-            "A developing Marine who shows improvement and commitment to professional growth.",
-            "A Marine who operates at the level expected for rank but has room for improvement.",
-            "A Marine who demonstrates basic competency but needs additional mentoring and development."
-        ],
-        performance: [
-            "Demonstrates the leadership and technical skills required to accomplish assigned billet responsibilities.",
-            "Shows understanding of fundamental duties but needs improvement in execution.",
-            "Performs routine tasks adequately but requires supervision for complex assignments.",
-            "Directs the various administrative and training requirements of the unit with limited guidance."
-        ],
-        leadership: [
-            "Demonstrates basic leadership potential but requires continued development.",
-            "Shows improvement in supervisory skills but needs additional mentoring.",
-            "Exhibits potential for leadership growth with proper guidance and experience.",
-            "Requires continued development in decision-making and problem-solving abilities."
-        ],
-        character: [
-            "Shows commitment to Marine Corps values and personal development.",
-            "Demonstrates basic understanding of professional standards.",
-            "Shows potential for growth in personal and professional conduct."
-        ],
-        promotion: [
-            "Promote.",
-            "Suitable for promotion with additional training and mentoring.",
-            "Recommend for professional development programs and promotion when due.",
-            "Requires continued growth but shows potential for future advancement."
-        ]
+// Bracketed fill-ins the RS completes. The tool cannot know these.
+const SECTION_I_OPENING_PLACEHOLDER =
+    '[Overall word picture: who the MRO is and how they performed in the billet.]';
+const SECTION_I_PERFORMANCE_PLACEHOLDER =
+    '[2–4 sentences of specific performance and impact from your justifications.]';
+const SECTION_I_ADDITIONAL_PLACEHOLDER =
+    '[Optional: education, PME, volunteer or community service.]';
+const SECTION_I_CLOSE_PLACEHOLDER =
+    '[Potential and recommendations: next assignment, resident PME.] [Promotion line, e.g. Promote with peers.]';
+const SECTION_I_MAX_FACTS = 3;
+const SECTION_I_MIN_FACT_WORDS = 6;
+const SECTION_I_FILLER = ['results achieved during the reporting period'];
+
+// Style check (MCO 1610.7B ch. 4 par. 13c(2)). Warnings only; never blocks.
+const SECTION_I_CITE_SUPERLATIVE = 'MCO 1610.7B ch. 4 par. 13c(2)(a)';
+const SECTION_I_CITE_FORMAT = 'MCO 1610.7B ch. 4 par. 13c(2)(c)';
+
+// Deliberately modest. "outstanding" is omitted because it is also a defined
+// mark-level word; "most" is included but has legitimate uses, so it only warns.
+const SECTION_I_SUPERLATIVES = [
+    'best', 'finest', 'greatest', 'most', 'unmatched', 'matchless', 'impeccable',
+    'immensely', 'absolute', 'absolutely', 'unparalleled', 'superb', 'peerless',
+    'flawless', 'perfect', 'tremendous'
+];
+
+// ALL-CAPS words that are normal acronyms and are not flagged.
+const SECTION_I_ACRONYMS = [
+    'MRO', 'RS', 'RO', 'USMC', 'USMCR', 'USN', 'DOD', 'MOS', 'PFT', 'CFT', 'NCO', 'SNCO',
+    'MCO', 'FITREP', 'PME', 'BCP', 'WHTR', 'NJP', 'TAD', 'PCS', 'FMF', 'MEF', 'MAGTF',
+    'OIC', 'NCOIC', 'CO', 'XO', 'SNM', 'IAW', 'MCTFS', 'OMPF', 'NAVMC', 'MARADMIN',
+    'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'XI', 'XII'
+];
+
+function sectionIEndSentence(text) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    return /[.!?]$/.test(t) ? t : t + '.';
+}
+
+const SECTION_I_FACT_MAX = 160;
+
+/**
+ * First sentence of a justification, cut at a word boundary if longer than
+ * SECTION_I_FACT_MAX. A cut sentence ends in an ellipsis, not a full stop.
+ * @param {string} text The RS's justification.
+ * @returns {string} One sentence of the RS's own words.
+ */
+function sectionIKeyFact(text) {
+    const t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    const m = t.match(/^.*?[.!?](?=\s|$)/);
+    const first = m ? m[0] : t;
+    if (first.length <= SECTION_I_FACT_MAX) return sectionIEndSentence(first);
+    const cut = first.slice(0, SECTION_I_FACT_MAX + 1);
+    const at = cut.lastIndexOf(' ');
+    return cut.slice(0, at > 0 ? at : SECTION_I_FACT_MAX).replace(/[\s,;:.-]+$/, '') + '…';
+}
+
+function sectionINorm(text) {
+    return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+let sectionIDescriptorCache = null;
+
+// Every grade descriptor and trait description in js/data.js, normalized.
+function sectionIDescriptors() {
+    if (sectionIDescriptorCache) return sectionIDescriptorCache;
+    const out = SECTION_I_FILLER.map(sectionINorm);
+    if (typeof firepData !== 'undefined' && firepData && firepData.sections) {
+        Object.keys(firepData.sections).forEach(sk => {
+            const traits = (firepData.sections[sk] && firepData.sections[sk].traits) || {};
+            Object.keys(traits).forEach(tk => {
+                const t = traits[tk] || {};
+                [t.description].concat(Object.values(t.gradeDescriptions || {})).forEach(d => {
+                    const n = sectionINorm(d);
+                    if (n) out.push(n);
+                });
+            });
+        });
+        sectionIDescriptorCache = out;
     }
-};
+    return out;
+}
+
+// True when text is empty, too short, or is (part of) a grade descriptor.
+function sectionIUnusable(full, first) {
+    if (!first || first.split(/\s+/).length < SECTION_I_MIN_FACT_WORDS) return true;
+    const nf = sectionINorm(full);
+    const n1 = sectionINorm(first);
+    return sectionIDescriptors().some(d =>
+        nf.includes(d) || n1.includes(d) ||
+        (nf.length >= 20 && d.includes(nf)) || (n1.length >= 20 && d.includes(n1)));
+}
+
+function sectionISentence(text) {
+    const s = sectionIKeyFact(text);
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+}
+
+/**
+ * Build a narrative Section I scaffold: one paragraph in the usual arc
+ * (word picture, performance, additional items, potential and promotion),
+ * then the directed comments, one per line. Only the RS's own justification
+ * sentences are used; everything else is a bracketed fill-in. Up to three
+ * justifications are used, strongest mark first, at most one per section, and
+ * any that are empty, very short or copy a grade descriptor are skipped.
+ * @param {Object} results evaluationResults-shaped map
+ * @param {Array<string|{text: string, leading: boolean}>|string} directedComments
+ *   directed comments in Section I order; a leading item goes before the
+ *   mandatory comments
+ * @returns {string}
+ */
+function buildSectionIScaffold(results, directedComments) {
+    const entries = Object.keys(results || {}).map((key, order) => {
+        const r = results[key] || {};
+        const justification = String(r.justification || '').replace(/\s+/g, ' ').trim();
+        const sentence = sectionISentence(justification);
+        return {
+            order,
+            section: String(r.section || '').trim(),
+            gradeNumber: Number(r.gradeNumber) || 0,
+            sentence,
+            bad: sectionIUnusable(justification, sectionIKeyFact(justification))
+        };
+    }).filter(e => !e.bad);
+
+    const groups = [];
+    entries.forEach(e => {
+        const g = groups.find(x => x.section === e.section);
+        if (!g) {
+            groups.push({ section: e.section, first: e.order, best: e });
+        } else if (e.gradeNumber > g.best.gradeNumber) {
+            g.best = e;
+        }
+    });
+    groups.sort((a, b) => (b.best.gradeNumber - a.best.gradeNumber) || (a.first - b.first));
+    const facts = groups.slice(0, SECTION_I_MAX_FACTS).map(g => g.best.sentence);
+
+    const paragraph = [
+        SECTION_I_OPENING_PLACEHOLDER,
+        facts.length ? facts.join(' ') : SECTION_I_PERFORMANCE_PLACEHOLDER,
+        SECTION_I_ADDITIONAL_PLACEHOLDER,
+        SECTION_I_CLOSE_PLACEHOLDER
+    ].join(' ');
+
+    let directed = [];
+    if (Array.isArray(directedComments)) {
+        directed = directedComments;
+    } else if (typeof directedComments === 'string' && directedComments.trim()) {
+        directed = directedComments.split(/\n\s*\n/);
+    }
+    // An item may be {text, leading}: "Simultaneous report" (ch. 4 para 18b(2))
+    // and the DC-occasion reason (ch. 3 para 3b(4)) begin Section I.
+    const asItem = d => (d && typeof d === 'object')
+        ? { text: String(d.text || '').trim(), leading: Boolean(d.leading) }
+        : { text: String(d).trim(), leading: false };
+    const items = directed.map(asItem).filter(d => d.text);
+
+    const lines = [];
+    items.filter(d => d.leading).forEach(d => lines.push(d.text));
+    lines.push(paragraph);
+    items.filter(d => !d.leading).forEach(d => lines.push(d.text));
+    return lines.join('\n');
+}
+
+/**
+ * Check Section I text against MCO 1610.7B ch. 4 par. 13c(2). Advisory only.
+ * @param {string} text
+ * @returns {{type:string, match:string, count:number, cite:string, message:string}[]}
+ */
+function checkSectionIStyle(text) {
+    const src = String(text || '');
+    const found = [];
+    const add = (type, match, cite, message) => {
+        const hit = found.find(f => f.type === type && f.match === match);
+        if (hit) { hit.count++; return; }
+        found.push({ type, match, count: 1, cite, message });
+    };
+
+    const capsRe = /(^|[^A-Za-z0-9])([A-Z]{2,}(?:-[A-Z]{2,})*)(?![A-Za-z0-9])/g;
+    let m;
+    while ((m = capsRe.exec(src)) !== null) {
+        const word = m[2];
+        if (word.split('-').every(p => SECTION_I_ACRONYMS.includes(p))) continue;
+        add('caps', word, SECTION_I_CITE_FORMAT, 'All-caps word "' + word + '": use normal capitalization.');
+    }
+
+    const bang = (src.match(/!/g) || []).length;
+    for (let i = 0; i < bang; i++) {
+        add('exclamation', '!', SECTION_I_CITE_FORMAT, 'Exclamation mark: do not use exclamation punctuation.');
+    }
+
+    const quotes = (src.match(/["“”]/g) || []).length;
+    for (let i = 0; i < quotes; i++) {
+        add('quotes', '"', SECTION_I_CITE_FORMAT, 'Quotation mark: do not use quotation marks.');
+    }
+
+    const supRe = new RegExp('\\b(' + SECTION_I_SUPERLATIVES.join('|') + ')\\b', 'gi');
+    while ((m = supRe.exec(src)) !== null) {
+        const w = m[1].toLowerCase();
+        add('superlative', w, SECTION_I_CITE_SUPERLATIVE, 'Possible superlative "' + w + '": omit superlative adjectives.');
+    }
+
+    const holes = src.match(/\[[^[\]]+\]/g) || [];
+    holes.forEach(h => add('placeholder', h, 'MCO 1610.7B ch. 4 par. 13',
+        'Bracketed fill-in is still present: ' + h + ' Fill it in or delete it.'));
+    return found;
+}
+
+function renderSectionIStyleCheck() {
+    const box = document.getElementById('sectionIStyleCheck');
+    const textarea = document.getElementById('sectionITextarea');
+    if (!box || !textarea) return;
+    const warnings = checkSectionIStyle(textarea.value);
+    box.textContent = '';
+    box.classList.toggle('has-warnings', warnings.length > 0);
+    if (!warnings.length) return;
+    const title = document.createElement('div');
+    title.className = 'section-i-style-title';
+    title.textContent = 'Style check (advisory; does not block)';
+    box.appendChild(title);
+    const ul = document.createElement('ul');
+    warnings.forEach(w => {
+        const li = document.createElement('li');
+        li.textContent = w.message + (w.count > 1 ? ' (' + w.count + ' times)' : '') + ' [' + w.cite + ']';
+        ul.appendChild(li);
+    });
+    box.appendChild(ul);
+}
+
+/**
+ * Build Section I text in a style: 'scaffold' (default, bracketed fill-ins) or
+ * a canned writer from js/sectionIGenerators.js ('comprehensive', 'concise',
+ * 'promotion-focused'). Replaces the text box after a confirm when the RS has
+ * edited it.
+ * @param {string} [style] The style.
+ * @returns {void}
+ */
+function generateSectionIComment(style) {
+    const canned = ['comprehensive', 'concise', 'promotion-focused'];
+    const chosen = canned.indexOf(style) !== -1 ? style : 'scaffold';
+    const generators = (typeof window !== 'undefined') ? window.FitrepSectionIGenerators : null;
+    if (chosen !== 'scaffold' && !generators) return;
+    const box = document.getElementById('sectionITextarea');
+    const current = box ? box.value.trim() : '';
+    if (current && current !== String(generatedSectionI || '').trim() &&
+        !confirm('Replace the text in the Section I box with a new one? Your edits will be lost.')) {
+        return;
+    }
+    updateAnalysisDisplay(analyzeTraitEvaluations());
+    const directed = (typeof getOrderedDirectedComments === 'function')
+        ? getOrderedDirectedComments()
+        : ((typeof evaluationMeta === 'object' && evaluationMeta && evaluationMeta.directedComments) || '');
+    const comment = chosen === 'scaffold'
+        ? buildSectionIScaffold(evaluationResults, directed)
+        : generators.generate(chosen, evaluationResults, directed);
+    currentGenerationStyle = chosen;
+    box.value = comment;
+    generatedSectionI = comment;
+    updateSectionIWordCount();
+    // The old GunnyBot answer was for the old text.
+    try { if (window.FitrepAssistantPanel && typeof window.FitrepAssistantPanel.resetField === 'function') window.FitrepAssistantPanel.resetField('sectionI'); } catch (_) { if (typeof logError === 'function') logError(_); }
+}
+
+function regenerateWithStyle(style) {
+    generateSectionIComment(style);
+}
+
+function updateSectionIWordCount() {
+    const textarea = document.getElementById('sectionITextarea');
+    const counter = document.getElementById('sectionIWordCount');
+    if (!textarea || !counter) return;
+    const words = textarea.value.trim().split(/\s+/).filter(word => word.length > 0);
+    counter.textContent = `${words.length} words, ${textarea.value.length} characters`;
+    counter.className = 'word-count-display';
+    renderSectionIStyleCheck();
+}
 
 // Section I Analysis and Generation Functions
 function analyzeTraitEvaluations() {
@@ -132,383 +317,6 @@ function analyzeTraitEvaluations() {
         percentageMid: ((midGrades / total) * 100).toFixed(1),
         percentageLow: ((lowGrades / total) * 100).toFixed(1)
     };
-}
-
-function extractKeyAccomplishments() {
-    const accomplishments = [];
-    
-    Object.values(evaluationResults).forEach(result => {
-        if (result.gradeNumber >= 4) { // D grade or higher
-            const justification = result.justification;
-            // Extract meaningful sentences with better patterns
-            const sentences = justification.split(/[.!?]+/);
-            const meaningful = sentences.find(s => 
-                s.trim().length > 20 && 
-                (s.toLowerCase().includes('led') || 
-                 s.toLowerCase().includes('achieved') ||
-                 s.toLowerCase().includes('improved') ||
-                 s.toLowerCase().includes('exceeded') ||
-                 s.toLowerCase().includes('completed') ||
-                 s.toLowerCase().includes('managed') ||
-                 s.toLowerCase().includes('developed') ||
-                 s.toLowerCase().includes('implemented') ||
-                 s.toLowerCase().includes('organized') ||
-                 s.toLowerCase().includes('trained') ||
-                 s.toLowerCase().includes('supervised') ||
-                 s.toLowerCase().includes('coordinated'))
-            );
-            
-            if (meaningful) {
-                accomplishments.push({
-                    section: result.section,
-                    trait: result.trait,
-                    grade: result.grade,
-                    gradeNumber: result.gradeNumber,
-                    accomplishment: meaningful.trim(),
-                    sectionKey: getTraitSectionKey(result.section)
-                });
-            }
-        }
-    });
-    
-    // Sort by grade (highest first) and return top accomplishments
-    return accomplishments.sort((a, b) => b.gradeNumber - a.gradeNumber);
-}
-
-function getTraitSectionKey(sectionTitle) {
-    const sectionMap = {
-        'Mission Accomplishment': 'mission',
-        'Individual Character': 'character',
-        'Leadership': 'leadership',
-        'Intellect and Wisdom': 'intellect',
-        'Fulfillment of Evaluation Responsibilities': 'evaluation'
-    };
-    return sectionMap[sectionTitle] || 'general';
-}
-
-function analyzePerformancePatterns() {
-    const results = Object.values(evaluationResults);
-    const patterns = {
-        strongestAreas: [],
-        developmentAreas: [],
-        consistentPerformer: false,
-        standoutTraits: [],
-        leadershipFocus: false,
-        technicalExcellence: false
-    };
-    
-    // Identify strongest performing areas
-    const sectionAverages = {};
-    const sectionCounts = {};
-    
-    results.forEach(result => {
-        const section = getTraitSectionKey(result.section);
-        if (!sectionAverages[section]) {
-            sectionAverages[section] = 0;
-            sectionCounts[section] = 0;
-        }
-        sectionAverages[section] += result.gradeNumber;
-        sectionCounts[section]++;
-    });
-    
-    // Calculate section averages
-    Object.keys(sectionAverages).forEach(section => {
-        sectionAverages[section] = sectionAverages[section] / sectionCounts[section];
-    });
-    
-    // Find strongest areas (above 4.5 average)
-    patterns.strongestAreas = Object.keys(sectionAverages)
-        .filter(section => sectionAverages[section] >= 4.5)
-        .sort((a, b) => sectionAverages[b] - sectionAverages[a]);
-    
-    // Find development areas (below 3.5 average)
-    patterns.developmentAreas = Object.keys(sectionAverages)
-        .filter(section => sectionAverages[section] <= 3.5);
-    
-    // Check for consistency (standard deviation < 1.0)
-    const allGrades = results.map(r => r.gradeNumber);
-    const avg = allGrades.reduce((sum, grade) => sum + grade, 0) / allGrades.length;
-    const variance = allGrades.reduce((sum, grade) => sum + Math.pow(grade - avg, 2), 0) / allGrades.length;
-    patterns.consistentPerformer = Math.sqrt(variance) < 1.0;
-    
-    // Identify standout traits (grade 6+)
-    patterns.standoutTraits = results
-        .filter(r => r.gradeNumber >= 6)
-        .map(r => ({ trait: r.trait, grade: r.grade }));
-    
-    // Check for leadership focus
-    patterns.leadershipFocus = sectionAverages.leadership >= 4.5;
-    
-    // Check for technical excellence
-    patterns.technicalExcellence = sectionAverages.mission >= 5.0;
-    
-    return patterns;
-}
-
-function generateSectionIComment() {
-    const analysis = analyzeTraitEvaluations();
-    const accomplishments = extractKeyAccomplishments();
-    const patterns = analyzePerformancePatterns();
-    const templates = sectionITemplates[analysis.tier];
-    
-    updateAnalysisDisplay(analysis);
-    
-    let comment = '';
-    
-    // Opening statement - enhanced based on patterns
-    let opening = getRandomTemplate(templates.openings);
-    if (patterns.consistentPerformer && analysis.tier === 'top') {
-        opening = "An immensely talented and effective Marine who operates at a level beyond the grasp of peers.";
-    } else if (patterns.technicalExcellence) {
-        opening = "A highly motivated and technically proficient Marine whose performance significantly exceeds expectations.";
-    }
-    comment += opening + ' ';
-    
-    // Performance section with specific accomplishments
-    if (patterns.strongestAreas.includes('mission') && accomplishments.length > 0) {
-        const missionAccomplishments = accomplishments.filter(a => a.sectionKey === 'mission');
-        if (missionAccomplishments.length > 0) {
-            comment += `MRO ${missionAccomplishments[0].accomplishment.toLowerCase()}. `;
-        } else {
-            comment += getRandomTemplate(templates.performance) + ' ';
-        }
-    } else {
-        comment += getRandomTemplate(templates.performance) + ' ';
-    }
-    
-    // Leadership section - enhanced based on leadership performance
-    if (patterns.leadershipFocus || currentGenerationStyle === 'comprehensive' || analysis.tier === 'top') {
-        const leadershipAccomplishments = accomplishments.filter(a => a.sectionKey === 'leadership');
-        if (leadershipAccomplishments.length > 0 && currentGenerationStyle !== 'concise') {
-            comment += `${leadershipAccomplishments[0].accomplishment}. `;
-        } else {
-            comment += getRandomTemplate(templates.leadership) + ' ';
-        }
-    }
-    
-    // Character section - adapt based on character grades
-    if (patterns.strongestAreas.includes('character')) {
-        comment += "Demonstrates impeccable moral character and matchless ability among peers to lead and inspire Marines and Sailors. ";
-    } else {
-        comment += getRandomTemplate(templates.character) + ' ';
-    }
-    
-    // Add specific standout traits for comprehensive style
-    if (currentGenerationStyle === 'comprehensive' && patterns.standoutTraits.length > 0) {
-        const traitText = patterns.standoutTraits.map(t => `${t.trait.toLowerCase()} (${t.grade})`).slice(0, 2).join(' and ');
-        comment += `Particularly noteworthy performance in ${traitText}. `;
-    }
-    
-    // Add multiple accomplishments for comprehensive comments
-    if (currentGenerationStyle === 'comprehensive' && accomplishments.length > 1) {
-        const topAccomplishments = accomplishments.slice(0, 3);
-        const achievementTexts = topAccomplishments.map(a => a.accomplishment.toLowerCase());
-        
-        if (achievementTexts.length === 2) {
-            comment += `Key accomplishments include: ${achievementTexts[0]} and ${achievementTexts[1]}. `;
-        } else if (achievementTexts.length >= 3) {
-            comment += `Key accomplishments include: ${achievementTexts[0]}, ${achievementTexts[1]}, and ${achievementTexts[2]}. `;
-        }
-    }
-    
-    // Generate promotion recommendation with enhanced logic
-    const promotionEndorsement = generateEnhancedPromotionEndorsement(analysis.tier, patterns);
-    comment += promotionEndorsement;
-    
-    // Clean up the comment
-    comment = comment.replace(/\s+/g, ' ').trim();
-
-    // Expand to target word count range 200-400 words
-    comment = expandCommentToTarget(comment, analysis, patterns, accomplishments, 200, 400);
-
-    // Set the generated comment
-    document.getElementById('sectionITextarea').value = comment;
-    generatedSectionI = comment;
-    updateSectionIWordCount();
-}
-
-/**
- * Expand a generated Section I comment to fall within a target word range.
- * Uses the analysis, patterns, and accomplishments arrays to pad with
- * relevant performance content drawn from the user's own justifications.
- */
-function expandCommentToTarget(comment, analysis, patterns, accomplishments, minWords, maxWords) {
-    const wordCount = (text) => text.trim().split(/\s+/).filter(Boolean).length;
-
-    const sectionLabel = {
-        mission: 'mission accomplishment',
-        leadership: 'leadership',
-        character: 'individual character',
-        intellect: 'intellect and wisdom',
-        evaluation: 'evaluation responsibilities',
-        general: 'overall performance'
-    };
-
-    const addedSentences = new Set();
-    let workingComment = comment;
-
-    // Build a pool of expansion sentences sourced from the user's data.
-    const pool = [];
-
-    // 1) Strongest-area synthesis sentences
-    if (patterns.strongestAreas && patterns.strongestAreas.length > 0) {
-        const labels = patterns.strongestAreas.map(s => sectionLabel[s] || s);
-        if (labels.length === 1) {
-            pool.push(`Demonstrates particular strength in ${labels[0]}, consistently delivering results that reinforce unit readiness and operational effectiveness.`);
-        } else if (labels.length >= 2) {
-            pool.push(`Demonstrates broad capability across ${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}, with sustained performance that reinforces unit readiness and mission accomplishment.`);
-        }
-    }
-
-    // 2) Standout-trait sentences with grades
-    if (patterns.standoutTraits && patterns.standoutTraits.length > 0) {
-        const top = patterns.standoutTraits.slice(0, 3);
-        const traitList = top.map(t => `${t.trait.toLowerCase()} (${t.grade})`);
-        if (traitList.length === 1) {
-            pool.push(`Exceptional performance in ${traitList[0]} sets a clear example for peers and contemporaries.`);
-        } else if (traitList.length === 2) {
-            pool.push(`Notable performance in ${traitList[0]} and ${traitList[1]} establishes a benchmark for peers and contemporaries.`);
-        } else {
-            pool.push(`Notable performance in ${traitList[0]}, ${traitList[1]}, and ${traitList[2]} establishes a benchmark for peers and contemporaries.`);
-        }
-    }
-
-    // 3) Accomplishment-driven detail sentences
-    if (accomplishments && accomplishments.length > 0) {
-        accomplishments.slice(0, 4).forEach((acc, idx) => {
-            const text = String(acc.accomplishment || '').trim();
-            if (text.length === 0) return;
-            const phrase = text.charAt(0).toLowerCase() + text.slice(1);
-            const cleaned = phrase.replace(/[.!?]+$/, '');
-            if (idx === 0) {
-                pool.push(`In ${acc.section.toLowerCase()}, MRO ${cleaned}.`);
-            } else if (idx === 1) {
-                pool.push(`Within ${acc.section.toLowerCase()}, the Marine ${cleaned}.`);
-            } else {
-                pool.push(`Additional contribution in ${acc.section.toLowerCase()} where the Marine ${cleaned}.`);
-            }
-        });
-    }
-
-    // 4) Tier-based synthesis sentences
-    if (analysis.tier === 'top') {
-        pool.push(`Performance reflects an exceptional grasp of duties and an above-zone level of professional maturity.`);
-        pool.push(`Operates with minimal supervision and consistently produces results that exceed billet requirements.`);
-        pool.push(`Carries the bearing and judgment of a senior Marine and serves as a force multiplier within the command.`);
-    } else if (analysis.tier === 'middle') {
-        pool.push(`Performance reflects a strong understanding of duties and steady professional growth across the reporting period.`);
-        pool.push(`Operates with limited supervision and delivers consistent results aligned with billet requirements.`);
-        pool.push(`Models the standards of bearing, initiative, and accountability expected of contemporaries.`);
-    } else {
-        pool.push(`Performance reflects developing capability with measurable improvement across the reporting period.`);
-        pool.push(`Responds well to mentorship and shows commitment to mastering billet requirements.`);
-        pool.push(`Demonstrates the foundational discipline and bearing required for continued service and growth.`);
-    }
-
-    // 5) Development-area sentence (factual, not negative-toned)
-    if (patterns.developmentAreas && patterns.developmentAreas.length > 0) {
-        const dev = patterns.developmentAreas.map(s => sectionLabel[s] || s).join(' and ');
-        pool.push(`Continued development in ${dev} will further strengthen the Marine's contribution to the command.`);
-    }
-
-    // 6) Closing context sentence
-    pool.push(`Sustained performance over the reporting period supports the assessment recorded above and the recommendation that follows.`);
-
-    // Append pool sentences until we hit the minimum word count.
-    let i = 0;
-    while (wordCount(workingComment) < minWords && i < pool.length) {
-        const sentence = pool[i];
-        if (!addedSentences.has(sentence)) {
-            // Insert before the final promotion statement so the recommendation
-            // remains the closer. Promotion statement is the last sentence.
-            const lastDot = workingComment.lastIndexOf('. ');
-            if (lastDot > 0 && lastDot < workingComment.length - 2) {
-                const head = workingComment.slice(0, lastDot + 1);
-                const tail = workingComment.slice(lastDot + 1).trim();
-                workingComment = `${head} ${sentence} ${tail}`.replace(/\s+/g, ' ').trim();
-            } else {
-                workingComment = `${workingComment} ${sentence}`.replace(/\s+/g, ' ').trim();
-            }
-            addedSentences.add(sentence);
-        }
-        i++;
-    }
-
-    // Trim to max if we overshot.
-    if (wordCount(workingComment) > maxWords) {
-        const sentences = workingComment.split(/(?<=[.!?])\s+/);
-        let trimmed = '';
-        for (const s of sentences) {
-            const next = trimmed ? `${trimmed} ${s}` : s;
-            if (wordCount(next) > maxWords) break;
-            trimmed = next;
-        }
-        workingComment = trimmed || workingComment;
-    }
-
-    return workingComment;
-}
-
-function generateEnhancedPromotionEndorsement(performanceTier, patterns) {
-    let promotionStatement = '';
-    
-    // Generate promotion recommendation based on performance tier and patterns
-    if (performanceTier === 'top') {
-        if (patterns.technicalExcellence && patterns.leadershipFocus) {
-            promotionStatement = "An absolute must for promotion.";
-        } else if (patterns.standoutTraits.length >= 3) {
-            promotionStatement = "My highest recommendation for promotion.";
-        } else {
-            const topStatements = [
-                "Highly recommended for promotion.",
-                "Promote at first opportunity.",
-                "An absolute must for promotion."
-            ];
-            promotionStatement = getRandomFromArray(topStatements);
-        }
-        
-        // Add additional endorsements for exceptional performers
-        if (patterns.consistentPerformer && patterns.strongestAreas.length >= 3) {
-            promotionStatement += " Highly recommended for any officer commissioning program.";
-        }
-        
-    } else if (performanceTier === 'middle') {
-        if (patterns.strongestAreas.length >= 2) {
-            const middleStatements = [
-                "Highly recommended for promotion and billets of increased responsibility.",
-                "Strongly recommended for promotion."
-            ];
-            promotionStatement = getRandomFromArray(middleStatements);
-        } else {
-            const standardStatements = [
-                "Highly recommended for promotion.",
-                "Promote at first opportunity."
-            ];
-            promotionStatement = getRandomFromArray(standardStatements);
-        }
-        
-    } else if (performanceTier === 'developing') {
-        if (patterns.developmentAreas.length > 2) {
-            promotionStatement = "Promote.";
-        } else {
-            const developingStatements = [
-                "Recommended for promotion.",
-                "Promote with peers.",
-                "Promote."
-            ];
-            promotionStatement = getRandomFromArray(developingStatements);
-        }
-    }
-    
-    return promotionStatement;
-}
-
-function getRandomFromArray(array) {
-    return array[Math.floor(Math.random() * array.length)];
-}
-
-function getRandomTemplate(templates) {
-    return templates[Math.floor(Math.random() * templates.length)];
 }
 
 function updateAnalysisDisplay(analysis) {
@@ -659,29 +467,6 @@ function getGradeGroups() {
     return groups;
 }
 
-function regenerateWithStyle(style) {
-    currentGenerationStyle = style;
-    generateSectionIComment();
-}
-
-function updateSectionIWordCount() {
-    const textarea = document.getElementById('sectionITextarea');
-    const counter = document.getElementById('sectionIWordCount');
-    
-    if (!textarea || !counter) return;
-    
-    const words = textarea.value.trim().split(/\s+/).filter(word => word.length > 0);
-    const count = words.length;
-    
-    counter.textContent = `${count} words (Recommended: 200-400 words)`;
-    counter.className = 'word-count-display';
-    
-    if (count >= 200 && count <= 400) {
-        counter.classList.add('good');
-    } else if (count > 400 || count < 150) {
-        counter.classList.add('warning');
-    }
-}
 
 // skipSectionI()
 function skipSectionI() {
@@ -728,6 +513,7 @@ function showSectionIGeneration() {
 
     // Update progress indicator
     document.getElementById('progressText').textContent = 'Section I Comment Generation';
+    try { if (window.FitrepAssistantPanel && typeof window.FitrepAssistantPanel.resetField === 'function') window.FitrepAssistantPanel.resetField('sectionI'); } catch (_) { if (typeof logError === 'function') logError(_); }
 
     // Initialize the analysis
     const analysis = analyzeTraitEvaluations();

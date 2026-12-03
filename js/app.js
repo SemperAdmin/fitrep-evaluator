@@ -206,60 +206,7 @@ function hideDynamicTooltip() {
     } catch (_) { if (typeof logError === "function") logError(_); }
 }
 
-// --- Theme Toggle ---
-// PoC: theme preference cannot persist to localStorage under the charter.
-// Theme state lives in a module-level variable. Reload resets to light.
-let __pocThemeIsDark = false;
-
-/**
- * Toggle between light and dark mode for the current session only.
- * Uses the `dark` class to match the Semper token system selectors.
- */
-function toggleTheme() {
-    const body = document.body;
-    __pocThemeIsDark = body.classList.toggle('dark');
-    updateThemeToggleButton(__pocThemeIsDark);
-}
-
-/**
- * Update the theme toggle button appearance
- * @param {boolean} isDark - Whether dark mode is active
- */
-function updateThemeToggleButton(isDark) {
-    const toggle = document.getElementById('themeToggle');
-    if (!toggle) return;
-
-    // PoC: icon swap is handled in poc-header.css via the .dark class on body.
-    // The moon and sun SVGs are both in the DOM; CSS shows the correct one.
-    // We only update the text label and aria-label here.
-    const label = toggle.querySelector('.theme-label');
-
-    if (label) label.textContent = isDark ? 'Light' : 'Dark';
-    try {
-        toggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
-    } catch (_) { if (typeof logError === "function") logError(_); }
-}
-
-/**
- * Initialize theme. PoC: always starts in light mode. No persistence.
- */
-function initializeTheme() {
-    __pocThemeIsDark = false;
-    updateThemeToggleButton(false);
-}
-
-try {
-    if (typeof window !== 'undefined') {
-        window.toggleTheme = toggleTheme;
-        window.initializeTheme = initializeTheme;
-    }
-} catch (_) { if (typeof logError === "function") logError(_); }
-
-try {
-    const apply = () => { try { initializeTheme(); } catch (_) { if (typeof logError === "function") logError(_); } };
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', apply);
-    } else {
-        apply();
-    }
-} catch (_) { if (typeof logError === "function") logError(_); }
+// --- Theme ---
+// Dark mode is chosen in Settings > Appearance and remembered on this device in
+// the one settings key (CHARTER-AMENDMENT-003.md). js/settings.js applies the
+// saved theme as the page loads and js/headerMenus.js changes it.

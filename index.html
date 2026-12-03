@@ -7,9 +7,10 @@
          style-src keeps 'unsafe-inline' for the many inline style attributes.
          frame-ancestors is omitted: it is ignored in <meta> and needs an HTTP
          header, which static GitHub Pages hosting cannot set. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+    <!-- frame-ancestors is ignored in a meta CSP; the helper sends it as a header. Hosts should send X-Frame-Options/frame-ancestors too. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>FITREP Evaluator - PoC - Methodology Aid Only</title>
+    <title>FITREP Evaluator - Methodology Aid Only</title>
     <!-- Semper Admin token system loads first so all downstream styles inherit the variables. -->
     <link rel="stylesheet" href="css/semper-tokens.css">
     <link rel="stylesheet" href="styles.css">
@@ -22,13 +23,19 @@
     <link rel="stylesheet" href="css/poc-banner.css">
     <!-- Legal hub modal and consent styles -->
     <link rel="stylesheet" href="css/legal-hub.css">
+    <!-- Optional GenAI.mil assistant panel (CHARTER-AMENDMENT-001.md) -->
+    <link rel="stylesheet" href="css/assistant-panel.css">
+    <!-- Header menus, dialogs and Settings (dropdown pattern from SemperScribe) -->
+    <link rel="stylesheet" href="css/header-menus.css">
     <!-- Explicit favicon to avoid default /favicon.ico 404 -->
-    <link rel="icon" type="image/png" href="assets/images/Logo.png">
-    <link rel="shortcut icon" href="assets/images/Logo.png">
+    <link rel="icon" type="image/svg+xml" href="assets/images/app-icon.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/images/app-icon.png">
     <!-- Central error sink loads first so empty-catch replacements can log. -->
     <script src="js/logError.js"></script>
     <!-- PoC config loads first to install network and storage guards -->
     <script src="js/config.js"></script>
+    <!-- Saved settings (CHARTER-AMENDMENT-003.md): default Reporting Senior and theme. Applies the saved theme. -->
+    <script src="js/settings.js"></script>
     <!-- PoC banner script gates user interaction behind a forced acknowledgment -->
     <script src="js/pocBanner.js"></script>
     <!-- Legal consent management - clickwrap ToS, legal hub, document viewers -->
@@ -46,41 +53,13 @@
                 <div class="header-titles">
                     <h1>USMC FITNESS REPORT EVALUATOR</h1>
                     <div class="header-subtitle-row">
-                        <p class="header-subtitle">Unbiased FITREP marking assistance tool</p>
-                        <span class="header-credit">by Semper Admin</span>
+                        <p class="header-subtitle">Unbiased FITREP marking assistance tool by Semper Admin</p>
                     </div>
                 </div>
             </div>
 
-            <!-- Info row -->
-            <div class="header-info">
-                <button type="button" class="header-link header-link--button" id="helpButton" data-action="open-help" title="How this tool works" aria-label="Open Help: How This Tool Works" aria-controls="helpModal" aria-expanded="false">
-                    <svg class="link-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <circle cx="12" cy="12" r="10"/>
-                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                        <line x1="12" y1="17" x2="12.01" y2="17"/>
-                    </svg>
-                    <span>How It Works</span>
-                </button>
-                <span class="header-divider" aria-hidden="true">&middot;</span>
-                <a href="https://www.mcele.usmc.mil/mvs/watchVideo.aspx?Id=62633B22C893" target="_blank" rel="noopener" class="header-link" title="Watch the marking philosophy video on MCELE">
-                    <svg class="link-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <polygon points="6 4 20 12 6 20 6 4" fill="currentColor"></polygon>
-                    </svg>
-                    <span>Marking Philosophy Video</span>
-                </a>
-                <span class="header-divider" aria-hidden="true">&middot;</span>
-                <button type="button" class="theme-toggle" id="themeToggle" data-action="toggle-theme" aria-label="Switch to dark mode">
-                    <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                    </svg>
-                    <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <circle cx="12" cy="12" r="4"></circle>
-                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
-                    </svg>
-                    <span class="theme-label">Dark</span>
-                </button>
-            </div>
+            <!-- Header menus: File, GunnyBot, Export, Help and the Settings button. Built by js/headerMenus.js. -->
+            <nav class="header-menus" id="headerMenus" aria-label="Tools"></nav>
 
             <!-- Navigation row - only shown during evaluation -->
             <div class="header-nav" hidden>
@@ -114,9 +93,8 @@
             <div class="setup-title">Evaluation Setup</div>
             
             <div class="form-group">
-                <label class="form-label" for="marineNameInput">Synthetic Persona Identifier:</label>
-                <input type="text" class="form-input" id="marineNameInput" placeholder="MARINE_ALPHA_01 (synthetic only - no real names)" pattern="MARINE_[A-Z]+_\d{2}" required aria-required="true" autocomplete="off" spellcheck="false" title="Use synthetic identifiers only. Format: MARINE_ALPHA_01 through MARINE_ZULU_99.">
-                <p style="font-size: 12px; color: #b71c1c; margin: 6px 0 0 0;"><strong>PoC constraint:</strong> Do not enter real Marine names. Use only synthetic identifiers from the fixture.</p>
+                <label class="form-label" for="marineNameInput">Marine Name:</label>
+                <input type="text" class="form-input" id="marineNameInput" placeholder="Marine name" required aria-required="true" autocomplete="off" spellcheck="false">
             </div>
             
             <!-- New: Marine Rank dropdown -->
@@ -178,21 +156,22 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label" for="reportingSeniorSelect">Is the person being evaluated a Reporting Senior?</label>
+                <label class="form-label" for="reportingSeniorSelect">Does the Marine being evaluated serve as a reporting official (RS or RO)?</label>
                 <select class="setup-select" id="reportingSeniorSelect" required aria-required="true">
                     <option value="">Select...</option>
                     <option value="yes">Yes - Include Section H (Evaluation Responsibilities)</option>
-                    <option value="no">No - Standard Evaluation (Sections D-G only)</option>
+                    <option value="no">No - Standard Evaluation (Sections D-G only; Section H is N/O)</option>
                 </select>
+                <p id="sectionHEnlistedNote" hidden style="font-size: 12px; margin: 6px 0 0 0;">Section H applies to reporting officials. It is normally N/O for enlisted Marines (MCO 1610.7B, ch. 4).</p>
             </div>
             
             <div class="form-group" id="rsInfoGroup">
-                <label class="form-label" for="evaluatorNameInput">Reporting Senior Synthetic Identifier:</label>
+                <label class="form-label" for="evaluatorNameInput">Reporting Senior:</label>
                 <!-- PoC: RS Dashboard button removed under Phase 1 charter compliance. -->
                 <div class="rs-inline" style="display: flex; align-items: center; gap: 10px;">
                     <input type="text" class="form-input" id="evaluatorCombinedInput"
-                           placeholder="RS_ALPHA_01 (synthetic only)" aria-label="Reporting Senior Synthetic Identifier"
-                           pattern="RS_[A-Z]+_\d{2}" tabindex="0" style="flex: 1;">
+                           placeholder="Reporting Senior name" aria-label="Reporting Senior"
+                           tabindex="0" style="flex: 1;">
                     <!-- Hidden originals kept for compatibility -->
                     <select class="setup-select" id="evaluatorRankSelect" aria-label="Reporting Senior Rank" 
                             style="display:none" aria-hidden="true">
@@ -309,7 +288,7 @@
         <div class="section-i-generation-card" id="sectionIGenerationCard">
             <h2 style="text-align: center; color: #1e3c72; margin-bottom: 20px;">Section I Comment Generation</h2>
             <p style="text-align: center; color: #666; margin-bottom: 30px;">
-                Based on your trait evaluations and justifications, we'll generate a professional Section I comment for your review and editing.
+                Based on your trait evaluations and justifications, choose how to build Section I. The narrative scaffold uses one key fact from your own justifications for each rated section, with bracketed fill-ins for you to complete; the Comprehensive, Concise and Promotion-focused options write canned prose from your marks for you to edit. Your selected directed comments follow in the prescribed order (MCO 1610.7B ch. 4 par. 13).
             </p>
             
             <div class="analysis-panel">
@@ -333,21 +312,23 @@
             
             <div style="text-align: center; margin: 30px 0;">
                 <div class="generation-options">
-                    <button class="generation-btn primary" data-action="generate-section-i"><svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg><span>Generate Section I Comment</span></button>
-                    <button class="generation-btn" data-action="regenerate-style" data-style="comprehensive"><svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Comprehensive</span></button>
-                    <button class="generation-btn" data-action="regenerate-style" data-style="concise"><svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Concise</span></button>
-                    <button class="generation-btn" data-action="regenerate-style" data-style="promotion-focused"><svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg><span>Promotion-Focused</span></button>
+                    <div data-section-i-menu></div>
                 </div>
             </div>
             
             <div>
-                <h3 style="color: #1e3c72; margin-bottom: 15px;">Generated Section I Comment</h3>
+                <h3 style="color: #1e3c72; margin-bottom: 15px;">Section I Comment</h3>
                 <p style="color: #666; margin-bottom: 10px; font-size: 14px;">
-                    Review and edit the generated comment below. This will be included in your final FITREP summary.
+                    Review and edit the text below. This will be included in your final FITREP summary.
                 </p>
                 <textarea class="section-i-textarea" id="sectionITextarea" 
-                         placeholder="Click 'Generate Section I Comment' above to create a professional narrative based on your evaluations..."></textarea>
-                <div class="word-count-display" id="sectionIWordCount">0 words (Recommended: 200-400 words)</div>
+                         placeholder="Choose Build Section I above to assemble your justifications and directed comments, then edit..."></textarea>
+                <div class="word-count-display" id="sectionIWordCount">0 words, 0 characters</div>
+                <p class="section-i-length-hint" id="sectionILengthHint">Most Section I comments run about 100&ndash;175 words.</p>
+                <p class="section-i-space-note" id="sectionISpaceNote">If Section I runs past the space on the form, continue it on an addendum page. (MCO 1610.7B ch. 4 para 13c(1)(a))</p>
+                <div class="section-i-style-check" id="sectionIStyleCheck" role="status" aria-live="polite"></div>
+                <!-- Optional assistant. Works only from the local helper. See CHARTER-AMENDMENT-001.md. -->
+                <div data-assistant-panel="sectionI"></div>
             </div>
             
             <div class="button-row">
@@ -361,8 +342,7 @@
         <div class="directed-comments-card" id="directedCommentsCard">
             <h2 style="text-align: center; color: #1e3c72; margin-bottom: 20px;">Directed Comments Selection</h2>
             <p style="text-align: center; color: #666; margin-bottom: 30px;">
-                Select applicable directed comments that must be included in Section I per MCO 1610.7B. 
-                Click to select/deselect each comment that applies to this evaluation.
+                Select the directed comments that apply. Wording is prescribed; you fill in the blanks. They are placed in Section I in the prescribed order.
             </p>
             
             <div class="directed-comments-grid" id="directedCommentsGrid"></div>
@@ -390,16 +370,10 @@
             </p>
             <div id="evaluationMeta" style="text-align: center; margin: 20px 0; color: #666;"></div>
             <div class="adverse-notice" id="adverseNoticeSummary" role="alert" hidden></div>
+            <div class="keying-checklist" id="keyingChecklist"></div>
             <div class="summary-grid" id="summaryGrid"></div>
-            <div class="export-section">
-                <div class="button-row">
-                    <button class="btn btn-export" data-action="print">Print Summary</button>
-                    <button class="btn btn-export" data-action="export-copy">Copy to Clipboard</button>
-                    <button class="btn btn-export" data-action="export-download">Download (.txt)</button>
-                    <!-- PoC: View RS Dashboard removed. No persistence is allowed in PoC mode. -->
-                    <button class="btn btn-export" id="startOverBtn" data-action="reset-evaluation">Start Over</button>
-                </div>
-            </div>
+            <!-- Print, copy, download, save and start over live in the header menus (File, Export, GunnyBot). -->
+            <p class="export-section export-hint">Use Export &#9662; to print, copy or download.</p>
         </div>
     </div>
 
@@ -415,7 +389,7 @@
                 </div>
                 <div class="sa-modal-body">
                     <p><strong>DATA CATEGORY:</strong> Synthetic / Test Data Only</p>
-                    <p><strong>PROTECTION LEVEL:</strong> Unsecured PoC</p>
+                    <p><strong>PROTECTION LEVEL:</strong> Unsecured, publicly hosted</p>
                     <p><strong>Notice:</strong> This system is not authorized for the storage or processing of PII, CUI, or HIPAA regulated data. All data shown is for demonstration purposes.</p>
                     <hr style="margin: 16px 0; border: none; border-top: 1px solid #ddd;">
                     <p style="font-size: 12px; color: #666;">
@@ -449,6 +423,9 @@
                 <span class="word-count" id="wordCount" aria-live="polite" role="status">0 words</span>
                 <span>Minimum recommended: 30 words</span>
             </div>
+
+            <!-- Optional assistant. Works only from the local helper. See CHARTER-AMENDMENT-001.md. -->
+            <div data-assistant-panel="justification"></div>
             
             <div class="justification-buttons">
                 <button class="btn btn-cancel" data-action="cancel-justification" aria-label="Cancel justification">Cancel</button>
@@ -485,14 +462,15 @@
         </div>
     </div>
 
-    <!-- Feedback: static link to DoD MS Forms. Opens in a new tab. No in-app transmission path. -->
-    <a href="https://forms.osi.apps.mil/r/k5QWzJDL9P" target="_blank" rel="noopener noreferrer" class="feedback-floating-btn" aria-label="Submit feedback (opens in a new tab)">Feedback</a>
-
-    <!-- PoC Footer: single-line warning body. -->
+    <!-- PoC Footer: one compact line. The full warning opens under Details.
+         legalConsent.js appends the Legal links to .poc-footer__content, on the
+         same line. Feedback is a link in the header Help menu. -->
     <footer class="poc-footer disclaimer-footer" role="contentinfo">
         <div class="poc-footer__content">
-            <p class="poc-footer__body">Not a system of record. Synthetic data only. Do not enter real Marine names, ranks, EDIPIs, evaluation periods, or narrative text. Not authorized for live personnel data, PII, CUI, or HIPAA-regulated content.</p>
-            <p class="poc-footer__body"><a href="https://forms.osi.apps.mil/r/k5QWzJDL9P" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">Submit Feedback</a></p>
+            <details class="poc-footer__details">
+                <summary class="poc-footer__body">Not a system of record &middot; Synthetic data only &middot; <span class="poc-footer__more">Details</span></summary>
+                <p class="poc-footer__body poc-footer__full">Not a system of record. Synthetic data only. Do not enter real Marine names, ranks, EDIPIs, evaluation periods, or narrative text. Not authorized for live personnel data, PII, CUI, or HIPAA-regulated content. Not an official Department of the Navy or U.S. Marine Corps system.</p>
+            </details>
         </div>
     </footer>
 
@@ -563,22 +541,18 @@
 
     <!-- Mode Selection Card: PoC supports single methodology walkthrough only. -->
     <div class="profile-card active" id="modeSelectionCard">
-        <div class="profile-title">FITREP Methodology Aid (Proof of Concept)</div>
-        <p class="profile-description">This tool demonstrates the left-to-right marking methodology against synthetic Marines only.</p>
+        <div class="profile-title">FITREP Methodology Aid</div>
+        <p class="profile-description">Practice the left-to-right marking method on a synthetic Marine.</p>
 
         <div class="mode-options">
             <button class="mode-option-btn" data-action="start-standalone">
                 <div class="mode-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
-                <div class="mode-title">Begin Methodology Walkthrough</div>
-                <div class="mode-description">Run a single evaluation against a synthetic persona. No data is saved.</div>
+                <div class="mode-title">Begin</div>
             </button>
         </div>
 
-        <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
-            <p style="font-size: 13px; color: #b71c1c;">
-                <strong>PoC constraint:</strong> Use synthetic identifiers only. No real Marine names, EDIPIs, ranks tied to individuals, or narrative text.
-            </p>
-        </div>
+        <!-- Shown only when a saved draft is waiting (CHARTER-AMENDMENT-002.md). Filled by js/persistence.js. -->
+        <div class="resume-strip" data-resume-strip role="status" hidden></div>
 
         <!-- PoC: What's New changelog removed. Prior entries referenced Supabase accounts, persistence, login - all disallowed under Phase 1. -->
     </div>
@@ -598,7 +572,9 @@
     <script src="js/utils.js"></script>
     <script src="js/validation.js"></script>
     <script src="js/sectionI.js"></script>
+    <script src="js/directedCommentCatalog.js"></script>
     <script src="js/directedComments.js"></script>
+    <script src="js/keyingChecklist.js"></script>
     <script src="js/memoryManager.js"></script>
     <script src="js/performance.js"></script>
     <script src="js/ui-states.js"></script>
@@ -610,8 +586,19 @@
     <script src="js/navigation.js"></script>
     <script src="js/evaluation.js"></script>
     <script src="js/app.js"></script>
+    <!-- Header menus, dialogs and Settings. Must load before the GunnyBot panel, which builds on them. -->
+    <script src="js/headerMenus.js"></script>
+    <!-- Optional GenAI.mil assistant. Works only from the local helper; Settings holds the setup steps. See CHARTER-AMENDMENT-001.md. -->
+    <script src="js/gunnybot/keyring.js"></script>
+    <script src="js/gunnybot/localHost.js"></script>
+    <script src="js/gunnybot/securityScan.js"></script>
+    <script src="js/gunnybot/prompts.js"></script>
+    <script src="js/gunnybot/client.js"></script>
+    <script src="js/gunnybot/panel.js"></script>
+    <script src="js/sectionIGenerators.js"></script>
     <!-- Centralized delegated event wiring loads LAST so all global handlers exist. -->
     <script src="js/eventWiring.js"></script>
+    <script src="js/persistence.js"></script>
 
     <!-- PoC: saveProfileModal, editProfileModal, pendingSyncModal removed under Phase 1. No persistence, no sync, no profile editing. -->
     <!-- PoC: feedback.js script reference removed. External transmission paths are prohibited. -->

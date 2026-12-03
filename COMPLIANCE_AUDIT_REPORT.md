@@ -40,7 +40,7 @@ A comprehensive compliance audit was conducted on the FITREP Evaluator PoC appli
 | Section I evaluations | Written evaluations | Browser memory | Session only |
 | Modal acknowledgments | User assent/rejection | Session memory | Session only |
 
-**Key Finding:** All data is deleted on page reload, browser close, or session timeout (default: 30 minutes).
+**Key Finding:** All data is deleted on page reload or browser close.
 
 ### 1.3 Third-Party Integrations
 

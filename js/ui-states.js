@@ -63,6 +63,15 @@
         return window.FormNav.confirmLeave();
       }
     } catch (_) { if (typeof logError === "function") logError(_); }
+    // The draft autosaves (CHARTER-AMENDMENT-002). When it saves now, there is
+    // nothing to lose, so moving between steps needs no prompt.
+    try {
+      const draft = window.FitrepDraft;
+      if (draft && typeof draft.flush === 'function' && draft.flush()) {
+        clearDirty();
+        return true;
+      }
+    } catch (_) { if (typeof logError === "function") logError(_); }
     if (hasUnsavedChanges()) {
       return window.confirm('You have unsaved changes. Navigate anyway?');
     }

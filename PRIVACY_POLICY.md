@@ -1,17 +1,17 @@
 # Privacy Policy
 
 **Effective Date:** June 2, 2026  
-**Last Updated:** June 2, 2026
+**Last Updated:** November 27, 2026
 
 ## 1. Introduction
 
-This Privacy Policy describes how the FITREP Evaluator (hereinafter "the Application") collects, uses, and protects information. This Application is a **Proof of Concept** tool designed to aid in military fitness report evaluation methodology using **synthetic data only**. It is not authorized to process, store, or transmit real Personally Identifiable Information (PII), Controlled Unclassified Information (CUI), or health information.
+This Privacy Policy describes how the FITREP Evaluator (hereinafter "the Application") collects, uses, and protects information. This Application is a publicly hosted tool designed to aid in military fitness report evaluation methodology using **synthetic data only**. It is not authorized to process, store, or transmit real Personally Identifiable Information (PII), Controlled Unclassified Information (CUI), or health information.
 
 ## 2. Scope and Applicability
 
-This Privacy Policy applies to all users of the FITREP Evaluator PoC. By using this Application, you acknowledge that:
+This Privacy Policy applies to all users of the FITREP Evaluator. By using this Application, you acknowledge that:
 
-- You understand this is a proof-of-concept tool, not a system of record.
+- You understand this is a reference tool, not a system of record.
 - You will not enter real Marine names, EDIPIs, ranks tied to identifiable individuals, evaluation periods, or performance narratives.
 - You will use only the synthetic data fixture provided with this Application.
 
@@ -33,34 +33,47 @@ When you use the evaluation methodology in the Application, you may enter the fo
 This Application does **not** automatically collect:
 
 - Browser type, operating system, or device identifiers
-- IP addresses or geolocation data
+- IP addresses or geolocation data (the Application itself does not; see Hosting below)
 - Cookies or persistent identifiers
 - Behavioral analytics or usage patterns
 - Session tokens or authentication credentials
 
-**Why?** All network calls (fetch, XMLHttpRequest, WebSocket) are blocked at the browser level. No telemetry is sent to any server.
+**Why?** All network calls (fetch, XMLHttpRequest, WebSocket) are blocked at the browser level. No telemetry is sent to any server. The only exception is the opt-in assistant in section 6.1, which works only from your own computer.
+
+**Hosting.** The hosting platforms (cloud.gov and GitHub Pages) keep standard web server access logs, such as IP address, time, requested page and browser type, for operations and security. Semper Admin does not add tracking of its own.
 
 ## 4. Storage and Data Retention
 
-### 4.1 In-Memory Storage Only
+### 4.1 Local Draft on Your Device
 
-All information you enter into this Application is stored **in your browser's memory only** during your active session. No data is:
+While you work, the Application keeps your evaluation in progress in your browser's memory and saves a copy of it in your browser's local storage, under one key, `fitrep.draft.v1`. The copy holds what you entered (setup details, marks and justifications, directed comments, Section I text) and where you are in the evaluation. It stays on your device, in this browser. No data is:
 
 - Sent to any server
-- Persisted to local storage (localStorage, sessionStorage, IndexedDB)
+- Written to any other local storage key, sessionStorage, IndexedDB or cookies
 - Backed up to cloud services
-- Retained after you close the browser tab or reload the page
+- Saved with your GenAI.mil key, which is never stored
 
-### 4.2 Session Termination
+The saved draft and the saved settings below are the only data the Application keeps. The draft is described in CHARTER-AMENDMENT-002.md.
 
-Your data is automatically deleted when:
+### 4.1.2 Saved Settings
 
-- You close the browser tab
-- You reload the page
-- You close your browser
-- Your browser session expires (default: 30 minutes of inactivity)
+If you use Settings, the Application saves a second small item in your browser's local storage, under one key, `fitrep.settings.v1`. It holds only a default Reporting Senior name and rank that you choose to enter (used to pre-fill the setup card) and your light or dark mode choice. It stays on your device, in this browser, and is never sent anywhere. It never holds evaluation content or your GenAI.mil key. Use synthetic data only, including for the default name. It is described in CHARTER-AMENDMENT-003.md.
 
-**No archive, export, or recovery mechanism exists.** This is intentional. The Application does not retain or transmit user inputs.
+### 4.1.1 Download and Load
+
+You may choose File > "Download my work (.json)" to save the same data as a file, and File > "Load from file" to read such a file back. Both happen in your browser and nothing is sent anywhere. The downloaded file goes where you put it, and protecting it is your responsibility. Use synthetic data only.
+
+### 4.2 How to Delete Your Data
+
+The saved draft stays until you remove it. To delete it:
+
+- Click "Discard" on the resume line on the first page, or choose File > Start over
+- For your settings, open Settings (the gear in the header) > Profile > "Clear my saved settings"
+- Or clear this site's data in your browser's settings
+
+Any file you downloaded is outside the Application. Delete it yourself.
+
+The Application does not transmit your inputs and keeps no copy anywhere but your device.
 
 ## 5. How We Use Information
 
@@ -89,33 +102,44 @@ We do **not** use your information for:
 - Social media platforms
 - Government systems (DADMS, DITPR-DON, Marine Corps databases)
 
-**All computation occurs locally in your browser.** There is no backend server, no API calls, and no data transmission.
+**All computation occurs locally in your browser.** There is no backend server, no API calls, and no data transmission, with the one opt-in exception in 6.1.
+
+### 6.1 Optional GunnyBot (GenAI.mil), Loopback Only
+
+Under [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md), the optional GunnyBot assistant works **only** when you run the local helper on your own computer and open the Application at `http://127.0.0.1:8768`. The cloud.gov and GitHub Pages copies never use it.
+
+When you press Proofread with GunnyBot, Rewrite with GunnyBot, or Draft Section I with GunnyBot, the page sends the text of that field (and, for Draft, the trait grades and directed comments) with your GenAI.mil key to the helper. The helper forwards it to GenAI.mil and returns the result.
+
+- The Marine name and evaluator name are never sent.
+- Text shaped like an SSN or EDIPI needs your confirmation before it is sent. You are responsible for what you submit.
+- Your key stays in page memory only. The helper stores and logs nothing.
+- GenAI.mil processes the text under its own terms. GenAI.mil is authorized for CUI and PII, not PHI. This Application still takes synthetic data only.
 
 ## 7. Data Subject Rights
 
 ### 7.1 Right to Access
 
-Because the Application stores no persistent data, there is no data to access, retrieve, or export. Your session data exists only in memory and is deleted upon session termination.
+The Application holds no data about you on any server. The draft on your device is yours: you can view it in the Application, download it as a file, or clear it.
 
 ### 7.2 Right to Deletion
 
-Your session data is automatically deleted when your session ends. No action is required.
+Choose File > Start over or click "Discard" for the draft, use "Clear my saved settings" for your settings, or clear this site's data in your browser. Nothing is held anywhere else.
 
 ### 7.3 Right to Correction
 
-Because data is not persisted, correction is not applicable. You may re-enter corrected information in a new session.
+Edit your evaluation in the Application, or load a corrected file. Nothing is held anywhere else.
 
 ### 7.4 Right to Opt-Out
 
-All data collection and persistence mechanisms (localStorage, sessionStorage, fetch, analytics) are disabled by default and cannot be enabled by users.
+All data collection mechanisms (sessionStorage, IndexedDB, cookies, fetch, analytics) are disabled and cannot be enabled by users. The one exception is the local draft in 4.1, which you can clear at any time.
 
 ## 8. Synthetic Data Requirement
 
 **You must use only the synthetic data fixture provided with this Application.**
 
-The fixture contains fictional Marines with placeholder identifiers (e.g., "MARINE_ALPHA_01", "MARINE_BRAVO_02") and is the only acceptable input source.
+The fixture contains fictional Marines with placeholder identifiers (e.g., "MARINE_ALPHA_01", "MARINE_BRAVO_02") and is the only data this Application is meant to be used with. The Application does not check what you enter; the rule is yours to follow.
 
-**Entering real data is a violation of the PoC Charter and converts this tool into an unauthorized system processing government controlled information.** Violations trigger incident response procedures.
+**Entering real data is a misuse of this tool, which is not an authorized system for government controlled information.** If you enter real data by mistake, reload the page to discard it.
 
 ## 9. Synthetic Data Disclaimer
 
@@ -132,7 +156,7 @@ Because no data is transmitted over the network, there is no in-transit encrypti
 The Application enforces the following security controls at the browser level:
 
 - Network calls (fetch, XMLHttpRequest) are blocked
-- localStorage and sessionStorage writes are blocked
+- localStorage writes are blocked except the two keys `fitrep.draft.v1` and `fitrep.settings.v1`; sessionStorage writes are blocked
 - IndexedDB and cookie writes are blocked
 - No external scripts or third-party code is loaded
 
@@ -166,7 +190,7 @@ Because this Application collects no persistent personal data, there is no data 
 
 ## 14. Contact and Complaints
 
-For privacy questions or complaints, contact the originating command identified in **PoC-CHARTER.md**. This is a developer-controlled proof-of-concept tool with no public-facing privacy office.
+For privacy questions or complaints, open an issue at https://github.com/SemperAdmin/fitrep-evaluator/issues (do not post real personnel data). This tool has no dedicated privacy office.
 
 **This Application is not subject to standard Privacy Act procedures or FOIA requests.**
 
