@@ -129,6 +129,10 @@ body.dark .hm-trigger .hm-ic { color: var(--color-marine-blue-100); }
 .hm-item:focus { background: var(--color-muted); outline: none; }
 .hm-item:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
 .hm-item.is-disabled { opacity: 0.5; cursor: not-allowed; }
+/* An item that opens a flyout: a right chevron at the far edge, held lit while open */
+.hm-item .hm-sub-chevron { margin-left: auto; padding-left: 8px; }
+.hm-item .hm-sub-chevron svg { width: 14px; height: 14px; }
+.hm-item[aria-expanded="true"] { background: var(--color-muted); }
 .hm-item--destructive,
 .hm-item--destructive .hm-ic { color: var(--color-destructive); }
 .hm-item--destructive:hover,

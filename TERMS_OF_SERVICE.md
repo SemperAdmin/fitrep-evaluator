@@ -174,7 +174,7 @@ If you enter real PII, CUI, or HIPAA information by mistake, reload the page to 
 
 ## 17. Third-Party Links
 
-The Application does **not** contain links to external websites or third-party services. The one exception is a link to the official MCELE marking philosophy video. The developer is not responsible for external content.
+The Application does **not** contain links to external websites or third-party services. The exceptions are links to official instruction videos on MCELE (Help > Video instructions) and to the Feedback form (Help > Feedback); each opens in a new tab only when you select it. The developer is not responsible for external content.
 
 ## 18. User Conduct
 

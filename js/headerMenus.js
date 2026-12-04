@@ -24,7 +24,49 @@
   const hasDom = typeof document !== 'undefined';
 
   const FEEDBACK_URL = 'https://forms.osi.apps.mil/r/k5QWzJDL9P';
-  const VIDEO_URL = 'https://www.mcele.usmc.mil/mvs/watchVideo.aspx?Id=62633B22C893';
+  // The instruction videos, listed in the Help menu's "Video instructions"
+  // flyout, one group per series. Each opens on MCELE in a new tab.
+  // Source: the Semper Admin video database (MarineNet URL column).
+  // To add one, add a line: the id is the MCELE media id.
+  const MCELE = 'https://portal.mcele.usmc.mil/content/mcele-portal/en/media/detail.html?Id=';
+  const VIDEO_GROUPS = [
+    {
+      caption: 'Using the FitRep Evaluator',
+      videos: [
+        { id: '102235F2434D', label: 'What It Is and What It Is Not' },
+        { id: '10220409CDD0', label: 'Setting Up an Evaluation' },
+        { id: '1022130108D2', label: 'The Left-to-Right Marking Method' },
+        { id: '102186285985', label: 'Marking the Attributes, Sections D to H' },
+        { id: '1021608AB892', label: 'Building Section I' },
+        { id: '10217A2124D9', label: 'Directed Comments' },
+        { id: '10219F5D8976', label: 'Saving, Resuming, and Settings' },
+        { id: '102220BCE112', label: 'The Summary, Export, and Keying Checklist' }
+      ]
+    },
+    {
+      caption: 'FITREP fundamentals',
+      videos: [
+        { id: '626133DA3454', label: 'Introduction to Fitness Reports' },
+        { id: '626220C84D7D', label: 'Key Players in the FITREP Process' },
+        { id: '62656D204DCD', label: 'Understanding the FITREP Audience' },
+        { id: '62633B22C893', label: 'Marking Philosophy' },
+        { id: '62643B38F14C', label: 'Scoring and Performance Anchored Rating Scales (PARS)' },
+        { id: '649321C1E700', label: 'Relative Value (RV)' }
+      ]
+    }
+  ];
+
+  /** The flyout's items: a caption per series, then its videos as new-tab links. */
+  function videoItems() {
+    const out = [];
+    VIDEO_GROUPS.forEach(function (g) {
+      out.push({ caption: g.caption });
+      g.videos.forEach(function (v) {
+        out.push({ id: 'video-' + v.id, label: v.label, icon: 'play', href: MCELE + v.id, external: true });
+      });
+    });
+    return out;
+  }
   const NO_RESULTS = 'Available once your evaluation has results.';
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -33,6 +75,7 @@
   const ICONS = {
     file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
     chevron: '<polyline points="6 9 12 15 18 9"/>',
+    chevronRight: '<polyline points="9 6 15 12 9 18"/>',
     bot: '<rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8.01" y2="16"/><line x1="16" y1="16" x2="16.01" y2="16"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
@@ -131,6 +174,8 @@
    *   className?: string, ariaLabel?: string, hideLabelOnSmall?: boolean}} opts Options.
    *   An item is {label, icon, ellipsis, destructive, href, external, disabled,
    *   title, run}; {sep: true} is a separator; {caption: 'text'} a small heading.
+   *   An item with `items` (an array of items) opens them in a flyout beside it:
+   *   Right, Enter or a click opens it, Left or Esc goes back. One level only.
    * @returns {{root: Element, trigger: Element, open: function, close: function,
    *   isOpen: function(): boolean, refresh: function, reposition: function}} The menu.
    */
@@ -158,7 +203,8 @@
 
     let typed = '';
     let typedTimer = null;
-    const self = { root: root, trigger: trigger, open: open, close: close, isOpen: isOpen, refresh: refresh, reposition: reposition };
+    const self = { root: root, trigger: trigger, open: open, close: close, isOpen: isOpen, refresh: refresh, reposition: reposition,
+      contains: contains, inLists: inLists };
 
     function isOpen() { return !list.hidden; }
 
@@ -173,57 +219,149 @@
       if (why) trigger.title = why; else trigger.removeAttribute('title');
     }
 
-    function entries() {
-      return Array.prototype.slice.call(list.querySelectorAll('[role="menuitem"]'));
+    let sub = null; // the open flyout: {parent, list}
+
+    function entries(box) {
+      return Array.prototype.slice.call((box || list).querySelectorAll('[role="menuitem"]'));
     }
 
-    function focusItem(i) {
-      const all = entries();
+    function focusItem(i, box) {
+      const all = entries(box);
       if (!all.length) return;
       const n = (i + all.length) % all.length;
       all[n].focus();
+    }
+
+    // True for the trigger, the list and an open flyout.
+    function contains(t) {
+      return root.contains(t) || inLists(t);
+    }
+
+    function inLists(t) {
+      return list.contains(t) || !!(sub && sub.list.contains(t));
+    }
+
+    /**
+     * Add one entry to a list. An item with `items` opens a flyout of those
+     * items beside it instead of running anything itself.
+     */
+    function buildItem(it, box) {
+      if (!it || it.hidden) return;
+      if (it.sep) { const s = el('div', 'hm-sep'); s.setAttribute('role', 'separator'); box.appendChild(s); return; }
+      if (it.caption) { const c = el('div', 'hm-caption', it.caption); c.setAttribute('role', 'presentation'); box.appendChild(c); return; }
+      const hasSub = box === list && Array.isArray(it.items);
+      const isLink = !hasSub && !!it.href;
+      const node = el(isLink ? 'a' : 'button', 'hm-item' + (it.destructive ? ' hm-item--destructive' : ''));
+      node.setAttribute('role', 'menuitem');
+      node.tabIndex = -1;
+      if (isLink) {
+        node.href = it.href;
+        if (it.external) { node.target = '_blank'; node.rel = 'noopener noreferrer'; }
+      } else {
+        node.type = 'button';
+      }
+      if (it.icon) node.appendChild(icon(it.icon));
+      node.appendChild(el('span', 'hm-item-label', it.label + (it.ellipsis ? '…' : '')));
+      if (isLink && it.external) node.appendChild(el('span', 'hm-sr', ' (opens in a new tab)'));
+      if (hasSub) {
+        node.setAttribute('aria-haspopup', 'menu');
+        node.setAttribute('aria-expanded', 'false');
+        const chev = icon('chevronRight');
+        chev.classList.add('hm-sub-chevron');
+        node.appendChild(chev);
+        node.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight' && !it.disabled) { e.preventDefault(); e.stopPropagation(); openSub(node, it, 'first'); }
+        });
+      }
+      if (it.title) node.title = it.title;
+      if (it.disabled) {
+        node.setAttribute('aria-disabled', 'true');
+        node.classList.add('is-disabled');
+      }
+      if (box === list) {
+        // With a mouse the flyout follows the pointer.
+        node.addEventListener('pointerenter', function (e) {
+          if (e.pointerType !== 'mouse') return;
+          if (hasSub && !it.disabled) { if (!sub || sub.parent !== node) openSub(node, it, false); }
+          else closeSub(false);
+        });
+      }
+      node.addEventListener('click', function (e) {
+        if (it.disabled) { e.preventDefault(); return; }
+        if (hasSub) { openSub(node, it, 'first'); return; }
+        if (isLink) {
+          // Let the browser follow the link before the list leaves the page.
+          setTimeout(function () { close(false); }, 0);
+          return;
+        }
+        close(true);
+        if (typeof it.run === 'function') {
+          try { it.run(); } catch (err) { report(err); }
+        }
+      });
+      box.appendChild(node);
     }
 
     function fill() {
       list.textContent = '';
       let items = [];
       try { items = opts.getItems() || []; } catch (e) { report(e); }
-      items.forEach(function (it) {
-        if (!it || it.hidden) return;
-        if (it.sep) { const s = el('div', 'hm-sep'); s.setAttribute('role', 'separator'); list.appendChild(s); return; }
-        if (it.caption) { const c = el('div', 'hm-caption', it.caption); c.setAttribute('role', 'presentation'); list.appendChild(c); return; }
-        const isLink = !!it.href;
-        const node = el(isLink ? 'a' : 'button', 'hm-item' + (it.destructive ? ' hm-item--destructive' : ''));
-        node.setAttribute('role', 'menuitem');
-        node.tabIndex = -1;
-        if (isLink) {
-          node.href = it.href;
-          if (it.external) { node.target = '_blank'; node.rel = 'noopener noreferrer'; }
-        } else {
-          node.type = 'button';
-        }
-        if (it.icon) node.appendChild(icon(it.icon));
-        node.appendChild(el('span', 'hm-item-label', it.label + (it.ellipsis ? '…' : '')));
-        if (it.external) node.appendChild(el('span', 'hm-sr', ' (opens in a new tab)'));
-        if (it.title) node.title = it.title;
-        if (it.disabled) {
-          node.setAttribute('aria-disabled', 'true');
-          node.classList.add('is-disabled');
-        }
-        node.addEventListener('click', function (e) {
-          if (it.disabled) { e.preventDefault(); return; }
-          if (isLink) {
-            // Let the browser follow the link before the list leaves the page.
-            setTimeout(function () { close(false); }, 0);
-            return;
-          }
-          close(true);
-          if (typeof it.run === 'function') {
-            try { it.run(); } catch (err) { report(err); }
-          }
-        });
-        list.appendChild(node);
-      });
+      items.forEach(function (it) { buildItem(it, list); });
+    }
+
+    // Beside its item; on the other side when there is no room; below it on a narrow screen.
+    function placeSub() {
+      if (!sub) return;
+      const box = sub.list;
+      const r = sub.parent.getBoundingClientRect();
+      box.style.maxHeight = '';
+      const w = box.offsetWidth;
+      const h = box.offsetHeight;
+      const vw = document.documentElement.clientWidth;
+      const vh = window.innerHeight;
+      let left = r.right + 2;
+      let top = r.top - 4;
+      if (left + w > vw - EDGE) left = r.left - w - 2;
+      if (left < EDGE) {
+        left = Math.max(EDGE, Math.min(r.left, vw - w - EDGE));
+        top = r.bottom + 2;
+        if (top + h > vh - EDGE) box.style.maxHeight = Math.max(120, vh - top - EDGE) + 'px';
+      } else if (h > vh - 2 * EDGE) {
+        // Taller than the screen: fill it and scroll inside.
+        top = EDGE;
+        box.style.maxHeight = (vh - 2 * EDGE) + 'px';
+      } else {
+        top = Math.max(EDGE, Math.min(top, vh - h - EDGE));
+      }
+      box.style.left = left + 'px';
+      box.style.top = top + 'px';
+    }
+
+    function openSub(parent, it, focus) {
+      if (!sub || sub.parent !== parent) {
+        closeSub(false);
+        const box = el('div', 'hm-list hm-sub');
+        box.id = list.id + '-' + (it.id || 'sub');
+        box.setAttribute('role', 'menu');
+        box.setAttribute('aria-label', it.label);
+        it.items.forEach(function (child) { buildItem(child, box); });
+        box.addEventListener('keydown', function (e) { onListKey(e, box); });
+        document.body.appendChild(box);
+        parent.setAttribute('aria-controls', box.id);
+        parent.setAttribute('aria-expanded', 'true');
+        sub = { parent: parent, list: box };
+        placeSub();
+      }
+      if (focus === 'first') focusItem(0, sub.list);
+    }
+
+    function closeSub(returnFocus) {
+      if (!sub) return;
+      const s = sub;
+      sub = null;
+      if (s.list.parentNode) s.list.parentNode.removeChild(s.list);
+      s.parent.setAttribute('aria-expanded', 'false');
+      if (returnFocus) { try { s.parent.focus(); } catch (_) { /* best effort */ } }
     }
 
     function place() {
@@ -249,6 +387,7 @@
       const r = trigger.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) { close(false); return; }
       place();
+      placeSub();
     }
 
     function open(focus) {
@@ -265,6 +404,7 @@
 
     function close(returnFocus) {
       if (list.hidden) return;
+      closeSub(false);
       list.hidden = true;
       if (list.parentNode) list.parentNode.removeChild(list);
       trigger.setAttribute('aria-expanded', 'false');
@@ -280,15 +420,25 @@
       else if (e.key === 'ArrowUp') { e.preventDefault(); open('last'); }
     });
 
-    list.addEventListener('keydown', function (e) {
-      const all = entries();
+    // Keys for the list and for a flyout. In a flyout, Esc and Left go back to its item.
+    function onListKey(e, box) {
+      const inSub = box !== list;
+      const all = entries(box);
       const i = all.indexOf(document.activeElement);
+      if (!inSub && sub && e.key !== 'Tab' && e.key !== 'Escape') closeSub(false);
       switch (e.key) {
-        case 'ArrowDown': e.preventDefault(); focusItem(i + 1); break;
-        case 'ArrowUp': e.preventDefault(); focusItem(i - 1); break;
-        case 'Home': e.preventDefault(); focusItem(0); break;
-        case 'End': e.preventDefault(); focusItem(-1); break;
-        case 'Escape': e.preventDefault(); e.stopPropagation(); close(true); break;
+        case 'ArrowDown': e.preventDefault(); focusItem(i + 1, box); break;
+        case 'ArrowUp': e.preventDefault(); focusItem(i - 1, box); break;
+        case 'Home': e.preventDefault(); focusItem(0, box); break;
+        case 'End': e.preventDefault(); focusItem(-1, box); break;
+        case 'ArrowLeft':
+          if (inSub) { e.preventDefault(); closeSub(true); }
+          break;
+        case 'Escape':
+          e.preventDefault();
+          e.stopPropagation();
+          if (inSub) closeSub(true); else close(true);
+          break;
         case 'Tab': close(true); break;
         case ' ':
           if (i >= 0) { e.preventDefault(); all[i].click(); }
@@ -305,7 +455,8 @@
             }
           }
       }
-    });
+    }
+    list.addEventListener('keydown', function (e) { onListKey(e, list); });
 
     refresh();
     return self;
@@ -314,10 +465,7 @@
   if (hasDom) {
     document.addEventListener('pointerdown', function (e) {
       if (!openMenu) return;
-      const t = e.target;
-      if (openMenu.root.contains(t)) return;
-      const list = document.getElementById(openMenu.trigger.getAttribute('aria-controls'));
-      if (list && list.contains(t)) return;
+      if (e.target instanceof Node && openMenu.contains(e.target)) return;
       openMenu.close(false);
     }, true);
     document.addEventListener('keydown', function (e) {
@@ -326,8 +474,7 @@
     window.addEventListener('resize', function () { if (openMenu) openMenu.close(false); });
     window.addEventListener('scroll', function (e) {
       if (!openMenu) return;
-      const list = document.getElementById(openMenu.trigger.getAttribute('aria-controls'));
-      if (list && e.target instanceof Node && list.contains(e.target)) return;
+      if (e.target instanceof Node && openMenu.inLists(e.target)) return;
       openMenu.reposition();
     }, true);
   }
@@ -671,7 +818,7 @@
           const legal = function (doc) { return function () { call('openLegalDocumentModal', [doc]); }; };
           return [
             { id: 'how', label: 'How it works', icon: 'help', run: function () { call('openHelpModal'); } },
-            { id: 'video', label: 'Marking philosophy video', icon: 'play', href: VIDEO_URL, external: true },
+            { id: 'videos', label: 'Video instructions', icon: 'play', items: videoItems() },
             { id: 'feedback', label: 'Feedback', ellipsis: true, icon: 'message', href: FEEDBACK_URL, external: true },
             { sep: true },
             { id: 'privacy', label: 'Privacy', icon: 'shield', run: legal('privacy') },

@@ -57,13 +57,36 @@ test('Export menu: Print, Copy, Download text, Keying checklist; disabled with a
   assert.match(def.disabledReason(), /Available once your evaluation has results/);
 });
 
-test('Help menu: how it works, video and Feedback open in new tabs, then the legal documents', () => {
+test('Help menu: how it works, a video flyout, Feedback in a new tab, then the legal documents', () => {
   const list = items('help');
-  assert.deepStrictEqual(labels(list), ['How it works', 'Marking philosophy video', 'Feedback...', 'Privacy', 'Terms', 'Disclaimer']);
-  assert.strictEqual(list.find((i) => i.id === 'video').external, true);
+  assert.deepStrictEqual(labels(list), ['How it works', 'Video instructions', 'Feedback...', 'Privacy', 'Terms', 'Disclaimer']);
   assert.strictEqual(list.find((i) => i.id === 'feedback').external, true);
-  assert.match(list.find((i) => i.id === 'video').href, /^https:\/\/www\.mcele\.usmc\.mil\//);
   assert.match(list.find((i) => i.id === 'feedback').href, /^https:\/\/forms\.osi\.apps\.mil\//);
+});
+
+test('Video instructions flyout: two series, every video a new-tab link to MCELE', () => {
+  const videos = items('help').find((i) => i.id === 'videos');
+  assert.ok(!videos.href && !videos.run, 'the parent only opens the flyout');
+  assert.deepStrictEqual(videos.items.filter((v) => v.caption).map((v) => v.caption),
+    ['Using the FitRep Evaluator', 'FITREP fundamentals']);
+  const links = videos.items.filter((v) => v.label);
+  assert.strictEqual(links.length, 14);
+  assert.strictEqual(links[0].label, 'What It Is and What It Is Not');
+  assert.ok(links.some((v) => v.label === 'Marking Philosophy'));
+  links.forEach((v) => {
+    assert.strictEqual(v.external, true, v.label);
+    assert.match(v.href, /^https:\/\/portal\.mcele\.usmc\.mil\/content\/mcele-portal\/en\/media\/detail\.html\?Id=[0-9A-F]{12}$/, v.label);
+  });
+  const hrefs = links.map((v) => v.href);
+  assert.strictEqual(new Set(hrefs).size, hrefs.length, 'no video listed twice');
+});
+
+test('the flyout is a nested menu with its own keys', () => {
+  assert.match(menuSrc, /'ArrowRight'/);
+  assert.match(menuSrc, /'ArrowLeft'/);
+  assert.match(menuSrc, /hm-sub/);
+  const css = read('css', 'header-menus.css');
+  assert.match(css, /\.hm-sub-chevron/);
 });
 
 test('the page no longer carries what moved into the menus', () => {
