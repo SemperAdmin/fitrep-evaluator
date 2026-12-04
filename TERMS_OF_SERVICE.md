@@ -1,7 +1,7 @@
 # Terms of Service
 
 **Effective Date:** June 2, 2026  
-**Last Updated:** November 27, 2026
+**Last Updated:** December 3, 2026
 
 ## 1. Agreement to Terms
 
@@ -81,7 +81,7 @@ The Application does **not** authorize you to:
 
 ### 5.1 Disclaimer of Damages
 
-**TO THE EXTENT PERMITTED BY LAW, NEITHER THE DEVELOPER NOR THE SPONSORING COMMAND SHALL BE LIABLE FOR:**
+**TO THE EXTENT PERMITTED BY LAW, THE DEVELOPER SHALL NOT BE LIABLE FOR:**
 
 - Any direct, indirect, incidental, special, consequential, or punitive damages
 - Loss of data, business interruption, or loss of use
@@ -99,7 +99,7 @@ You assume all risks associated with:
 
 ## 6. Indemnification
 
-You agree to indemnify and hold harmless the developer and sponsoring command from any claim, loss, or liability arising from:
+You agree to indemnify and hold harmless the developer from any claim, loss, or liability arising from:
 
 - Your use of the Application
 - Your violation of these terms
@@ -115,7 +115,11 @@ You agree to indemnify and hold harmless the developer and sponsoring command fr
 
 ### 7.2 Trademark and Attribution
 
-The FITREP Evaluator name, logo, and trademarks are the property of the sponsoring command. You agree not to use these marks without express written permission.
+The FITREP Evaluator name and the Semper Admin name and logo are the property of Semper Admin. The MIT License covers the source code only and grants no right to use these names or the logo.
+
+You may use the names to describe the Application accurately. You may not use them, or the logo, in a way that suggests a modified copy, fork, or other derivative is the original Application or is endorsed by Semper Admin. A modified copy must be identified as modified and must not be presented as the FITREP Evaluator.
+
+United States Marine Corps insignia, emblems, and marks that appear in the Application are the property of the United States Marine Corps and are used for non-commercial illustration only. Semper Admin claims no ownership of them. The Application is not affiliated with or endorsed by the United States Marine Corps.
 
 ## 8. Confidentiality
 
@@ -185,7 +189,7 @@ You agree to:
 
 If you submit feedback, suggestions, or ideas regarding the Application:
 
-- The sponsoring command may use such feedback without restriction, compensation, or attribution
+- Semper Admin may use such feedback without restriction, compensation, or attribution
 - You waive all rights to feedback you provide
 - Feedback is not confidential unless marked otherwise in writing
 
