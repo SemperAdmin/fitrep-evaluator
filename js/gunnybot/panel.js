@@ -33,7 +33,7 @@
 
   const NEED_KEY = 'No GenAI.mil key in this tab. Add your key here to use GunnyBot.';
   const NOT_HELPER =
-    'GunnyBot works only in the helper tab. Set it up here, then start your evaluation in the helper tab.';
+    'GunnyBot is not available here. It needs a helper that is not offered for download until this app is approved for official use.';
   const SETUP_LEAD =
     'Your evaluation lives only in the tab where you started it and cannot move to the helper tab later, ' +
     'so set up GunnyBot first and start the evaluation in the helper tab.';
@@ -258,12 +258,21 @@
     if (M && typeof M.openSettings === 'function') M.openSettings('gunnybot', reason);
   }
 
-  // Setup steps, shown off loopback. Port of ask-portal-setup.tsx from the
-  // Semper Admin Portal. The charter bans clipboard writes, so the PowerShell
-  // command is selected for the user to copy with Ctrl+C, not copied for them.
+  // Setup content, shown off loopback. With HELPER_DOWNLOAD_ENABLED off
+  // (localHost.js) it is a plain notice: no download, no run steps.
+  // Port of ask-portal-setup.tsx from the Semper Admin Portal. The charter
+  // bans clipboard writes, so the command is selected for the user to copy
+  // with Ctrl+C, not copied for them.
   function buildSetup(lead) {
+    const spec = LocalHost.setupSpec();
+    if (!spec.enabled) {
+      return el('div', { class: 'assistant-setup' }, [
+        el('p', { class: 'assistant-lead', text: spec.notice }),
+        el('p', { text: spec.how })
+      ]);
+    }
     const script = LocalHost.HOST_SCRIPT_NAME;
-    const pre = el('pre', { class: 'assistant-pre', 'aria-label': 'PowerShell command', text: LocalHost.HOST_LAUNCH_COMMAND });
+    const pre = el('pre', { class: 'assistant-pre', 'aria-label': 'PowerShell command', text: spec.command });
     const advanced = el('details', {}, [
       el('summary', { text: 'Advanced: start it from PowerShell instead' }),
       el('p', { text: 'Open PowerShell from the Start menu, paste this command, and press Enter.' }),
@@ -271,27 +280,25 @@
       button('Select command', function () { selectNodeText(pre); }),
       el('p', { text: 'Select it, then press Ctrl+C to copy. Saved the file somewhere else? Change the path at the end of the command.' })
     ]);
+    const l = spec.links;
     const steps = el('ol', { class: 'assistant-steps' }, [
       el('li', {}, [
         el('p', { text: 'Download the helper and save it in your Downloads folder.' }),
-        link('Download ' + script, LocalHost.hostDownloadHref(script), { download: script }),
+        link(l[0].label, l[0].href, { download: l[0].name }),
         document.createTextNode(' '),
-        link('Open ' + script + ' in a new tab', LocalHost.HOST_SCRIPT_PUBLIC_URL, { target: '_blank', rel: 'noopener noreferrer' }),
-        el('p', { text: 'If the browser says the file is not commonly downloaded, choose Keep. If the download does not start, use Open in a new tab, press Ctrl+S, and save it as ' + script + ' in Downloads.' })
+        link('Open ' + script + ' in a new tab', LocalHost.HOST_SCRIPT_PUBLIC_URL, { target: '_blank', rel: 'noopener noreferrer' })
       ]),
       el('li', {}, [
-        el('p', { text: 'Download the starter, save it in the same folder, and double-click it. It finds Python, Anaconda included, and starts the helper.' }),
-        link('Download ' + LocalHost.HOST_LAUNCHER_NAME, LocalHost.hostDownloadHref(LocalHost.HOST_LAUNCHER_NAME), { download: LocalHost.HOST_LAUNCHER_NAME }),
-        el('p', { text: 'If Windows says it protected your PC, choose More info, then Run anyway.' }),
+        el('p', { text: 'Download the starter, save it in the same folder, and double-click it.' }),
+        link(l[1].label, l[1].href, { download: l[1].name }),
         advanced
       ]),
-      el('li', { text: 'A new tab opens at ' + LocalHost.HOST_DEFAULT_ORIGIN + '. Use the app in that tab, and keep the helper window open. Closing the window stops the helper.' })
+      el('li', { text: 'A new tab opens at ' + LocalHost.HOST_DEFAULT_ORIGIN + '. Use the app in that tab, and keep the helper window open.' })
     ]);
     return el('div', { class: 'assistant-setup' }, [
       el('p', { class: 'assistant-lead', text: lead }),
-      el('p', { text: 'GenAI.mil only answers through a small helper running on your own computer. You set it up once. It needs Python 3.9 or later, and Anaconda counts. Check with your command before you run it.' }),
-      steps,
-      el('p', { text: 'Your work in this tab is not carried over to the ' + LocalHost.HOST_DEFAULT_ORIGIN + ' tab. If GenAI.mil says your key is locked, open the unlock link it gives and sign in with your CAC.' })
+      el('p', { text: spec.how }),
+      steps
     ]);
   }
 

@@ -6,9 +6,9 @@ It serves the FitRep Evaluator on `http://127.0.0.1:8768` and forwards the assis
 
 ## Run it on a Marine Corps network (MCEN) workstation
 
-1. In the AI assistant panel (in the justification dialog or on the Section I card), download `fitrep_host.py` and `start_fitrep_host.bat`, and save both in your Downloads folder.
-2. Double-click `start_fitrep_host.bat`. It finds Python, Anaconda included, and starts the helper.
-   Or, in PowerShell, in the folder where you saved the script, run:
+> **Download suspended.** Until the app has an approval to operate, the hosted copies do not offer this helper for download and the app shows no run steps (CHARTER-AMENDMENT-005.md). The steps below are for developers running it from a source checkout.
+
+1. From a source checkout, in the `host-python` folder, run:
    ```powershell
    py -I fitrep_host.py
    ```

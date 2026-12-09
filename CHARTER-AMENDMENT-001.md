@@ -20,7 +20,7 @@ Paragraph 4.c is amended by adding one exception. The page may make exactly thes
 
 The loopback helper (`host-python/fitrep_host.py`) forwards those two paths to `https://api.genai.mil`. It listens on `127.0.0.1` only, sends no CORS headers, and refuses any other path, method or origin.
 
-Paragraph 4.b is amended to the extent that the helper's download is served from the cloud.gov copy. The helper runs on the user's computer, not on a public endpoint.
+Paragraph 4.b was amended to the extent that the helper's download was served from the cloud.gov copy. **That download is suspended** (CHARTER-AMENDMENT-005.md, 2026-12-08). The helper runs on the user's computer, not on a public endpoint.
 
 ## 3. What does not change
 

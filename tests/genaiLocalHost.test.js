@@ -1,8 +1,8 @@
 'use strict';
 
-// The served helper copy is the tested source, byte for byte; the page names
-// the helper's real port; the starter is CRLF, ASCII and names the port; the
-// helper is pushed to cloud.gov but its tests are not.
+// The helper download is suspended pending approval: no served copy, no
+// download link in the setup UI. The page still names the helper's real port,
+// and the helper and its tests stay out of the cloud.gov push.
 
 const test = require('node:test');
 const assert = require('assert');
@@ -13,8 +13,36 @@ const LocalHost = require('../js/gunnybot/localHost.js');
 const root = path.join(__dirname, '..');
 const read = (...p) => fs.readFileSync(path.join(root, ...p));
 
-test('downloads/fitrep_host.py is byte-identical to host-python/fitrep_host.py', () => {
-  assert.ok(read('downloads', 'fitrep_host.py').equals(read('host-python', 'fitrep_host.py')));
+test('the helper download is suspended: no downloads files are present', () => {
+  assert.ok(!fs.existsSync(path.join(root, 'downloads', 'fitrep_host.py')));
+  assert.ok(!fs.existsSync(path.join(root, 'downloads', 'start_fitrep_host.bat')));
+  assert.strictEqual(LocalHost.HELPER_DOWNLOAD_ENABLED, false);
+});
+
+test('the setup UI with the flag off renders no .py or .bat link, command or address', () => {
+  const spec = LocalHost.setupSpec();
+  assert.strictEqual(spec.enabled, false);
+  assert.deepStrictEqual(spec.links, []);
+  assert.strictEqual(spec.command, '');
+  const shown = JSON.stringify(spec);
+  assert.ok(!/\.py|\.bat|downloads\/|powershell|8768/i.test(shown), shown);
+  assert.match(spec.notice, /not available for download until this app is approved/);
+  assert.match(spec.how, /127\.0\.0\.1/);
+  assert.match(spec.how, /GenAI\.mil/);
+  assert.match(spec.how, /memory/);
+});
+
+test('setupSpec(true) still builds the links, so the flag can re-enable them', () => {
+  const spec = LocalHost.setupSpec(true);
+  assert.strictEqual(spec.links.length, 2);
+  assert.ok(spec.links.every((l) => l.href.startsWith('downloads/')));
+});
+
+test('panel.js hard-codes no helper file name or run command', () => {
+  const src = read('js', 'gunnybot', 'panel.js').toString('utf8');
+  assert.ok(!src.includes('start_fitrep_host'));
+  assert.ok(!/fitrep_host\.py/.test(src.replace(/LocalHost\.HOST_SCRIPT_NAME/g, '')));
+  assert.ok(!src.includes('8768'));
 });
 
 test('the page names the same port as the script DEFAULT_PORT', () => {
@@ -23,13 +51,6 @@ test('the page names the same port as the script DEFAULT_PORT', () => {
   assert.strictEqual(LocalHost.HOST_DEFAULT_PORT, Number(m[1]));
   assert.strictEqual(LocalHost.HOST_DEFAULT_PORT, 8768);
   assert.strictEqual(LocalHost.HOST_DEFAULT_ORIGIN, 'http://127.0.0.1:8768');
-});
-
-test('script and starter names match the files served', () => {
-  assert.ok(fs.existsSync(path.join(root, 'downloads', LocalHost.HOST_SCRIPT_NAME)));
-  assert.ok(fs.existsSync(path.join(root, 'downloads', LocalHost.HOST_LAUNCHER_NAME)));
-  assert.strictEqual(LocalHost.HOST_SCRIPT_PUBLIC_URL, 'https://fitrep-evaluator.app.cloud.gov/downloads/fitrep_host.py');
-  assert.ok(LocalHost.HOST_LAUNCH_COMMAND.includes(LocalHost.HOST_SCRIPT_NAME));
 });
 
 test('the helper site URL and CSP match the app', () => {
@@ -45,24 +66,18 @@ test('the helper site URL and CSP match the app', () => {
   assert.ok(meta[1].includes("form-action 'self'"));
 });
 
-test('start_fitrep_host.bat is CRLF throughout, ASCII only, and names port 8768', () => {
-  const buf = read('downloads', 'start_fitrep_host.bat');
-  assert.ok(buf.every((b) => b < 128), 'non-ASCII byte');
-  const text = buf.toString('latin1');
-  const lf = text.split('\n').length - 1;
-  const crlf = text.split('\r\n').length - 1;
-  assert.ok(lf > 0 && lf === crlf, 'every LF must follow a CR');
-  assert.ok(text.includes('8768'));
-  assert.ok(text.includes('where $PATH:python.exe $PATH:py.exe'));
+test('.gitattributes pins line endings; .cfignore excludes downloads/ and the helper tests', () => {
+  const ga = read('.gitattributes').toString('utf8');
+  assert.match(ga, /^\*\.py text eol=lf$/m);
+  const cf = read('.cfignore').toString('utf8').split(String.fromCharCode(10)).map((l) => l.trim());
+  assert.ok(cf.includes('downloads/'));
+  assert.ok(cf.includes('host-python/'));
 });
 
-test('.gitattributes pins the line endings; .cfignore ships downloads/ and not helper tests', () => {
-  const ga = read('.gitattributes').toString('utf8');
-  assert.match(ga, /^\*\.bat text eol=crlf$/m);
-  assert.match(ga, /^\*\.py text eol=lf$/m);
-  const cf = read('.cfignore').toString('utf8').split(/\r?\n/);
-  assert.ok(!cf.includes('downloads/'));
-  assert.ok(cf.includes('host-python/'));
+test('the Pages workflow does not publish downloads/', () => {
+  const yml = read('.github/workflows/pages.yml').toString('utf8');
+  assert.match(yml, /required="[^"]*"/);
+  assert.ok(!/required="[^"]*downloads/.test(yml));
 });
 
 test('index.html loads the assistant scripts in dependency order', () => {
