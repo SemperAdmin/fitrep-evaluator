@@ -38,7 +38,9 @@ This Application does **not** automatically collect:
 - Behavioral analytics or usage patterns
 - Session tokens or authentication credentials
 
-**Why?** All network calls (fetch, XMLHttpRequest, WebSocket) are blocked at the browser level. No telemetry is sent to any server. The only exception is the opt-in assistant in section 6.1, which works only from your own computer.
+**Why?** The Application's own script (`js/config.js`) blocks network calls from the page. `XMLHttpRequest`, `WebSocket`, `EventSource` and `navigator.sendBeacon` have no allowed use: constructing the first three throws an error, and `sendBeacon` returns `false` without sending anything. `fetch` is blocked except for the exception below. The page loads no analytics, advertising or third-party scripts, and sends no telemetry. This is a safeguard against accidental use by the Application's own code, not a browser-enforced security boundary: other scripts on the page, or browser extensions, are not constrained by it. Loading the Application's own files from the hosting platform is ordinary page loading and is not affected.
+
+**The one exception (CHARTER-AMENDMENT-001).** Only when the page itself is served from your own computer (`localhost`, `127.0.0.1` or `[::1]`), the opt-in assistant in section 6.1 may make two same-origin `fetch` calls to the local helper program running on that computer: `POST /api/v1/chat/completions` and `GET /api/v1/models`, with no query string. Any other method, path, origin or query is blocked, and on the hosted copies (cloud.gov and GitHub Pages) these calls are blocked too.
 
 **Hosting.** The hosting platforms (cloud.gov and GitHub Pages) keep standard web server access logs, such as IP address, time, requested page and browser type, for operations and security. Semper Admin does not add tracking of its own.
 
@@ -81,7 +83,7 @@ Any form inputs you enter are used **solely for the purpose of** this evaluation
 
 - To calculate trait grades based on your selection
 - To display your justification text in the evaluation form
-- To generate in-session reports (not persisted)
+- To generate reports in the page (not sent anywhere; the draft kept on your device is described in section 4)
 
 We do **not** use your information for:
 
@@ -131,7 +133,7 @@ Edit your evaluation in the Application, or load a corrected file. Nothing is he
 
 ### 7.4 Right to Opt-Out
 
-All data collection mechanisms (sessionStorage, IndexedDB, cookies, fetch, analytics) are disabled and cannot be enabled by users. The one exception is the local draft in 4.1, which you can clear at any time.
+The Application does not use sessionStorage, IndexedDB, cookies or analytics, and its script blocks network calls (see 3.2). The exceptions are the local draft in 4.1 and the settings in 4.1.2, which you can clear at any time, and the opt-in GunnyBot call in 6.1.
 
 ## 8. Synthetic Data Requirement
 
@@ -139,7 +141,7 @@ All data collection mechanisms (sessionStorage, IndexedDB, cookies, fetch, analy
 
 The fixture contains fictional Marines with placeholder identifiers (e.g., "MARINE_ALPHA_01", "MARINE_BRAVO_02") and is the only data this Application is meant to be used with. The Application does not check what you enter; the rule is yours to follow.
 
-**Entering real data is a misuse of this tool, which is not an authorized system for government controlled information.** If you enter real data by mistake, reload the page to discard it.
+**Entering real data is a misuse of this tool, which is not an authorized system for government controlled information.** If you enter real data by mistake, use File > Start over (this clears the saved draft), use "Clear my saved settings" if you entered a name there, or clear this site's data in your browser. Reloading alone does not discard the saved draft.
 
 ## 9. Synthetic Data Disclaimer
 
@@ -155,9 +157,9 @@ Because no data is transmitted over the network, there is no in-transit encrypti
 
 The Application enforces the following security controls at the browser level:
 
-- Network calls (fetch, XMLHttpRequest) are blocked
+- Network calls are blocked by the Application's script: `fetch` (except the loopback exception in 3.2), `XMLHttpRequest`, `WebSocket`, `EventSource` and `navigator.sendBeacon`. A Content-Security-Policy in `index.html` also restricts the page to its own origin
 - localStorage writes are blocked except the two keys `fitrep.draft.v1` and `fitrep.settings.v1`; sessionStorage writes are blocked
-- IndexedDB and cookie writes are blocked
+- The Application does not use IndexedDB, cookies, or a service worker
 - No external scripts or third-party code is loaded
 
 ### 10.3 User Responsibility
@@ -201,7 +203,7 @@ For privacy questions or complaints, open an issue at https://github.com/SemperA
 This Application is compliant with GDPR because:
 
 - No personal data (in the GDPR sense) is collected or retained
-- All inputs are deleted upon session termination
+- Inputs stay on your device only, in your browser's local storage, until you clear them (section 4)
 - No data is shared with third parties
 - No automated decision-making or profiling occurs
 - No cookies or tracking identifiers are used
@@ -211,8 +213,8 @@ This Application is compliant with GDPR because:
 This Application is compliant with CCPA/CPRA because:
 
 - No personal information is sold, shared, or retained
-- No data is retained for longer than the active session
-- Users have implicit rights to deletion (automatic upon session termination)
+- No data is retained by the Application on any server; the draft kept in your own browser stays until you clear it
+- Users can delete everything the Application holds themselves (File > Start over, Clear my saved settings, or clearing site data)
 - No "Do Not Sell My Personal Information" link is required because no data is sold or shared
 
 ---

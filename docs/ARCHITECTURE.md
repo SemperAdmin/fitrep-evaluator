@@ -8,11 +8,11 @@ local-storage keys (`fitrep.draft.v1`, CHARTER-AMENDMENT-002.md, and
 
 Any prior documentation describing an Express backend, login flow, GitHub
 storage, IndexedDB, or a "unified storage" layer is obsolete; that code was
-deleted. The runtime guards in `js/config.js` block `fetch` and every storage
+deleted. The runtime guards in `js/config.js` block `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `navigator.sendBeacon` and every storage
 write except the two keys above, so the charter (`PoC-CHARTER.md`, as amended)
 is enforced in code, not just on paper. The one network exception is GunnyBot,
 which calls only the loopback helper and only when the page is served from the
-user's own computer (CHARTER-AMENDMENT-001.md).
+user's own computer (CHARTER-AMENDMENT-001.md). The static-only hosting and the exports are recorded in CHARTER-AMENDMENT-004.md.
 
 ## How it loads
 
