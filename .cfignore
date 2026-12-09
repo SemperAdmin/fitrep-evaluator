@@ -11,6 +11,8 @@ docs/
 package.json
 package-lock.json
 host-python/
+# The helper download is suspended pending approval; never ship it.
+downloads/
 # Internal docs, not linked from the app or needed at runtime.
 COMPLIANCE_AUDIT_REPORT.md
 PHASE1_REMAINING.md

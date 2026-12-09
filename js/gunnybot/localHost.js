@@ -3,14 +3,26 @@
  *
  * GenAI.mil refuses calls made straight from a browser, so the assistant
  * needs a helper on the user's own computer (host-python/fitrep_host.py).
- * The site serves a copy of that file next to the page, so the download
- * matches the deployed version and works where GitHub is blocked.
- * tests/genaiLocalHost.test.js holds the served copy byte for byte to the
- * source, and the port below to the script's DEFAULT_PORT.
+ *
+ * DOWNLOAD SUSPENDED. Until the app has an approval to operate, the site
+ * does not serve the helper and the setup UI offers no download or run
+ * steps (HELPER_DOWNLOAD_ENABLED = false). Re-enabling needs the flag, the
+ * downloads/ copy and a change to the tests. See CHARTER-AMENDMENT-005.md.
+ * tests/genaiLocalHost.test.js holds the port below to the script's
+ * DEFAULT_PORT.
  */
 /* global module, require */
 (function () {
   'use strict';
+
+  // Owner decision: no helper download until the app is approved to operate.
+  const HELPER_DOWNLOAD_ENABLED = false;
+  const HELPER_UNAVAILABLE_NOTICE =
+    'GunnyBot reviews your draft using GenAI.mil through a small helper that runs on your own computer. ' +
+    'The helper is not available for download until this app is approved for official use.';
+  const HELPER_HOW_IT_WORKS =
+    'How it works: the helper runs only on your computer (127.0.0.1), talks only to GenAI.mil, ' +
+    'and your key is kept in memory and never stored. The original Section I generators need no key and stay available.';
 
   const HOST_SCRIPT_NAME = 'fitrep_host.py';
   // Fixed, not random, and unique among the Semper Admin helpers.
@@ -55,7 +67,32 @@
     'if ($py) { & $py -I "$HOME\\Downloads\\' + HOST_SCRIPT_NAME + '" } ' +
     "else { 'Python was not found. Install Python 3.9 or later, or Anaconda, from Software Center.' }";
 
+  /**
+   * What the setup UI may show. With the flag off there are no links and no
+   * command, so no download address is ever rendered.
+   * @param {boolean} [enabled] Defaults to HELPER_DOWNLOAD_ENABLED.
+   * @returns {{enabled: boolean, notice: string, how: string, links: Array<{label: string, href: string, name: string}>, command: string}} The setup content.
+   */
+  function setupSpec(enabled) {
+    const on = enabled === undefined ? HELPER_DOWNLOAD_ENABLED : enabled === true;
+    if (!on) return { enabled: false, notice: HELPER_UNAVAILABLE_NOTICE, how: HELPER_HOW_IT_WORKS, links: [], command: '' };
+    return {
+      enabled: true,
+      notice: '',
+      how: HELPER_HOW_IT_WORKS,
+      links: [
+        { label: 'Download ' + HOST_SCRIPT_NAME, href: hostDownloadHref(HOST_SCRIPT_NAME), name: HOST_SCRIPT_NAME },
+        { label: 'Download ' + HOST_LAUNCHER_NAME, href: hostDownloadHref(HOST_LAUNCHER_NAME), name: HOST_LAUNCHER_NAME }
+      ],
+      command: HOST_LAUNCH_COMMAND
+    };
+  }
+
   const api = {
+    HELPER_DOWNLOAD_ENABLED: HELPER_DOWNLOAD_ENABLED,
+    HELPER_UNAVAILABLE_NOTICE: HELPER_UNAVAILABLE_NOTICE,
+    HELPER_HOW_IT_WORKS: HELPER_HOW_IT_WORKS,
+    setupSpec: setupSpec,
     HOST_SCRIPT_NAME: HOST_SCRIPT_NAME,
     HOST_DEFAULT_PORT: HOST_DEFAULT_PORT,
     HOST_DEFAULT_ORIGIN: HOST_DEFAULT_ORIGIN,

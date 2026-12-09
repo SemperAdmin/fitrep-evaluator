@@ -9,12 +9,10 @@ on:
     branches: [main]
     paths:
       - 'host-python/**'
-      - 'downloads/**'
       - '.github/workflows/python-host.yml'
   pull_request:
     paths:
       - 'host-python/**'
-      - 'downloads/**'
       - '.github/workflows/python-host.yml'
 
 permissions:
@@ -43,8 +41,8 @@ jobs:
       - name: openssl present
         run: openssl version
 
-      - name: Served copy matches the tested source
-        run: python -I -c "import sys; a=open('host-python/fitrep_host.py','rb').read(); b=open('downloads/fitrep_host.py','rb').read(); sys.exit(0 if a==b else 'downloads copy differs from host-python')"
+      - name: No downloadable helper copy is published
+        run: python -I -c "import os, sys; bad=[p for p in ('downloads/fitrep_host.py','downloads/start_fitrep_host.bat') if os.path.exists(p)]; sys.exit('helper download present (suspended pending approval): %s' % bad if bad else 0)"
 
       - name: Compile
         run: python -I -m py_compile host-python/fitrep_host.py

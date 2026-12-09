@@ -108,7 +108,7 @@ We do **not** use your information for:
 
 ### 6.1 Optional GunnyBot (GenAI.mil), Loopback Only
 
-Under [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md), the optional GunnyBot assistant works **only** when you run the local helper on your own computer and open the Application at `http://127.0.0.1:8768`. The cloud.gov and GitHub Pages copies never use it.
+Under [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md), the optional GunnyBot assistant works **only** when you run the local helper on your own computer and open the Application at `http://127.0.0.1:8768`. The cloud.gov and GitHub Pages copies never use it. The helper is not offered for download until the app has an approval to operate (CHARTER-AMENDMENT-005.md), so GunnyBot is currently unavailable to users of the hosted copies.
 
 When you press Proofread with GunnyBot, Rewrite with GunnyBot, or Draft Section I with GunnyBot, the page sends the text of that field (and, for Draft, the trait grades and directed comments) with your GenAI.mil key to the helper. The helper forwards it to GenAI.mil and returns the result.
 
