@@ -146,6 +146,42 @@
       window.__POC_FETCH_BLOCKED__ = true;
     }
 
+    // Defensive guard - XMLHttpRequest, WebSocket, EventSource and
+    // navigator.sendBeacon have no allowed path at all (the GenAI.mil client
+    // uses fetch only). Constructing one throws; sendBeacon returns false.
+    // Same caveat as the others: a tripwire against accidental use by this
+    // app's own code, not a security boundary.
+    if (!window.__POC_TRANSPORTS_BLOCKED__) {
+      ['XMLHttpRequest', 'WebSocket', 'EventSource'].forEach(function (name) {
+        if (typeof window[name] === 'undefined') return;
+        const blocked = function () {
+          console.error('[poc-guard] ' + name + ' blocked. PoC mode prohibits external network I/O.');
+          throw new Error('Network I/O is prohibited in PoC mode. See PoC-CHARTER.md paragraph 4.');
+        };
+        try {
+          Object.defineProperty(window, name, { value: blocked, writable: false, configurable: false, enumerable: false });
+        } catch (e) {
+          try { window[name] = blocked; } catch (e2) { console.warn('[poc-guard] Could not block ' + name + ':', e2); }
+        }
+      });
+      try {
+        const nav = window.navigator;
+        if (nav && typeof nav.sendBeacon === 'function') {
+          Object.defineProperty(nav, 'sendBeacon', {
+            value: function blockedSendBeacon() {
+              console.error('[poc-guard] navigator.sendBeacon() blocked. PoC mode prohibits external network I/O.');
+              return false;
+            },
+            writable: false,
+            configurable: false
+          });
+        }
+      } catch (e) {
+        console.warn('[poc-guard] Could not block sendBeacon:', e);
+      }
+      window.__POC_TRANSPORTS_BLOCKED__ = true;
+    }
+
     // Defensive guard - block storage writes and removals except the two
     // permitted keys on localStorage (CHARTER-AMENDMENT-002.md and -003.md).
     // Allowing a third key needs a new amendment. This is a

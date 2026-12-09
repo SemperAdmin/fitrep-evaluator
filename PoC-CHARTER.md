@@ -62,6 +62,8 @@ a. Synthetic data only. No real names, EDIPIs, ranks tied to identifiable indivi
 
 b. No public-internet deployment. The artifact runs on developer-controlled workstations or behind internal network boundaries.
 
+   Amended by CHARTER-AMENDMENT-004.md: records that the artifact is served as static files only (no server-side processing) from cloud.gov and GitHub Pages, and that no data leaves the browser except the loopback path of CHARTER-AMENDMENT-001.md.
+
 c. No external persistence. The artifact contains no fetch, XMLHttpRequest, WebSocket, localStorage, sessionStorage, or IndexedDB writes. The bundled package.json contains no dependencies for cloud database clients, authentication providers, or session managers.
 
    Amended by CHARTER-AMENDMENT-001.md: two same-origin helper calls are permitted, from a loopback page only.
@@ -74,6 +76,8 @@ d. No account creation, login, or password handling. The profile element is remo
 e. No data export. PDF export, CSV export, voice input transcription to third parties, and clipboard write operations are removed.
 
    Amended by CHARTER-AMENDMENT-002.md: the user may download, and load back, one JSON file holding the work in progress.
+
+   Amended by CHARTER-AMENDMENT-004.md: records the print, copy-to-clipboard and plain-text download of the evaluation summary, each user-initiated and none making a network call.
 
 f. No use against authorized FITREP processes. Outputs of the PoC are not submitted up the chain of command, attached to authorized fitness reports, or used to influence personnel decisions.
 
@@ -111,7 +115,7 @@ d. Compliance Reviewer. Conducts a quarterly review against paragraph 4 and agai
 
 a. Permitted. Methodology demonstration against synthetic Marines. Internal briefings to potential sponsoring commands using synthetic outputs. Functional testing on developer workstations.
 
-b. Prohibited. Use against any real Marine. Distribution to general Marine Corps audiences. Hosting on any public-internet endpoint. Integration with any cloud database, CAC reader, identity provider, or authorized FITREP submission system.
+b. Prohibited. Use against any real Marine. Distribution to general Marine Corps audiences. Hosting on any public-internet endpoint, except the static-only hosting recorded in CHARTER-AMENDMENT-004.md. Integration with any cloud database, CAC reader, identity provider, or authorized FITREP submission system.
 
 ### 9. Distribution Statement
 

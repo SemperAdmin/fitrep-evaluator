@@ -298,7 +298,7 @@ Any evaluation output:
 - Is **NOT valid for official submission**
 - Is **NOT an authorized Fitness Report**
 - Is **NOT admissible as official documentation**
-- Is **NOT retained** (deleted on session end)
+- Is **NOT retained** by the Application on any server (the work in progress stays only in your own browser until you clear it)
 - Is **advisory only** and must be independently validated
 
 ## No Warranty or Guarantees

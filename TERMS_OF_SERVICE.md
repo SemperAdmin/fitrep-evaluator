@@ -43,7 +43,7 @@ You agree:
 
 - This Application operates in your browser only. No backend server, API integration, or cloud synchronization is permitted.
 - You will not configure or deploy this Application with external databases, authentication systems, or persistence mechanisms.
-- You understand that all data is deleted upon session termination and cannot be recovered.
+- You understand that the Application keeps your work in progress only in your own browser's local storage (see the Privacy Policy), that the Application holds no copy anywhere else, and that clearing it, or clearing site data, cannot be undone.
 - You will not take screenshots or share output containing real names, ranks, or identifying information.
 
 ## 4. Disclaimer of Warranties
@@ -170,7 +170,7 @@ Questions or disputes regarding Application use or these terms are raised by ope
 
 ### 16.2 Incident Reporting
 
-If you enter real PII, CUI, or HIPAA information by mistake, reload the page to discard it and do not copy, save, or share any output. Report security concerns as described in SECURITY.md.
+If you enter real PII, CUI, or HIPAA information by mistake, use File > Start over to clear the saved draft (reloading alone does not) and do not copy, save, or share any output. Report security concerns as described in SECURITY.md.
 
 ## 17. Third-Party Links
 
