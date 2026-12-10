@@ -62,14 +62,29 @@ jobs:
       - name: Lint
         run: npx eslint .
 
-      # No build step: the repo root is the site. .cfignore keeps tests,
-      # scripts, docs, and node_modules out of the droplet.
+      # Build the published folder: dist/, the same set GitHub Pages serves
+      # plus Staticfile. GENAI_ENABLED is never set here (POA&M 05), so the
+      # GunnyBot code is cut. manifest.yml pushes dist/ (path: dist), so
+      # nothing outside it (tests, scripts, docs, host-python, node_modules)
+      # reaches the droplet.
+      - name: Build (GENAI_ENABLED unset)
+        run: |
+          unset GENAI_ENABLED
+          npm run build
+
+      - name: Check build output for GenAI strings
+        run: node scripts/check-genai-strings.mjs dist
+
       - name: Prove the bundle
         run: |
-          test -f index.html || { echo "::error::index.html missing at the repo root"; exit 1; }
-          grep -q '^root: \.' Staticfile || { echo "::error::Staticfile must set 'root: .' or the buildpack serves ./public and the site 404s"; exit 1; }
-          grep -q '^force_https: true' Staticfile || { echo "::error::Staticfile must set force_https: true"; exit 1; }
-          test -f .cfignore || { echo "::error::.cfignore missing; node_modules and tests would be uploaded"; exit 1; }
+          test -f dist/index.html || { echo "::error::index.html missing in dist/"; exit 1; }
+          test -f dist/Staticfile || { echo "::error::Staticfile missing in dist/; the buildpack would not detect a static app"; exit 1; }
+          grep -q '^root: \.' dist/Staticfile || { echo "::error::Staticfile must set 'root: .' or the buildpack serves ./public and the site 404s"; exit 1; }
+          grep -q '^force_https: true' dist/Staticfile || { echo "::error::Staticfile must set force_https: true"; exit 1; }
+          grep -qE '^\s*path: dist\s*$' manifest.yml || { echo "::error::manifest.yml must push dist/ (path: dist), not the repository root"; exit 1; }
+          for blocked in host-python downloads js/gunnybot css/assistant-panel.css tests scripts docs node_modules; do
+            if [ -e "dist/$blocked" ]; then echo "::error::dist contains $blocked"; exit 1; fi
+          done
 
       # Official apt repo, no third-party action: one less supply-chain hop
       # ahead of the step that hands this runner production credentials.

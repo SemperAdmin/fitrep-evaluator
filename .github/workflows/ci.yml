@@ -25,3 +25,13 @@ jobs:
 
       - name: Run ESLint
         run: npx eslint .
+
+      # POA&M 05: build the production site exactly as Pages and cloud.gov do
+      # (GENAI_ENABLED unset, so GunnyBot is cut) and fail on any GenAI string.
+      - name: Build production site (GENAI_ENABLED unset)
+        run: |
+          unset GENAI_ENABLED
+          npm run build
+
+      - name: Check build output for GenAI strings
+        run: node scripts/check-genai-strings.mjs dist

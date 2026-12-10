@@ -62,7 +62,7 @@ test('Settings setup text tells the user to begin in the helper tab', () => {
 });
 
 test('one short notice, used in Settings and atop every answer', () => {
-  assert.strictEqual(Panel.NOTICE, 'Advisory. GenAI.mil: CUI and PII authorized, not PHI. Synthetic data only.');
+  assert.strictEqual(Panel.NOTICE, 'Advisory only. Synthetic data only.');
   const src = fs.readFileSync(path.join(root, 'js', 'gunnybot', 'panel.js'), 'utf8');
   assert.match(src, /class: 'assistant-notice', text: NOTICE/);
 });

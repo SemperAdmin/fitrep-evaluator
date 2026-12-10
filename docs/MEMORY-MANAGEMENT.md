@@ -158,7 +158,7 @@ if (leakCheck.hasLeaks) {
 **Location:** `js/memoryManager.js:430-438`
 
 **Features:**
-- Runs only on localhost/127.0.0.1
+- Runs only when the page is served as `localhost`
 - Checks for leaks every 60 seconds
 - Logs warnings to console if detected
 - Helps catch leaks during development

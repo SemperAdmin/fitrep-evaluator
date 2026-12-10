@@ -7,7 +7,7 @@
          style-src keeps 'unsafe-inline' for the many inline style attributes.
          frame-ancestors is omitted: it is ignored in <meta> and needs an HTTP
          header, which static GitHub Pages hosting cannot set. -->
-    <!-- frame-ancestors is ignored in a meta CSP; the helper sends it as a header. Hosts should send X-Frame-Options/frame-ancestors too. -->
+    <!-- frame-ancestors is ignored in a meta CSP. Hosts should send X-Frame-Options/frame-ancestors as headers. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>FITREP Evaluator - Methodology Aid Only</title>
@@ -23,8 +23,11 @@
     <link rel="stylesheet" href="css/poc-banner.css">
     <!-- Legal hub modal and consent styles -->
     <link rel="stylesheet" href="css/legal-hub.css">
-    <!-- Optional GenAI.mil assistant panel (CHARTER-AMENDMENT-001.md) -->
+    <!-- GunnyBot (GenAI.mil) assistant styles. GENAI_ENABLED builds only: scripts/build.mjs cuts
+         every @genai-start / @genai-end region from the deployed build (POA&M 05). -->
+    <!-- @genai-start -->
     <link rel="stylesheet" href="css/assistant-panel.css">
+    <!-- @genai-end -->
     <!-- Header menus, dialogs and Settings (dropdown pattern from SemperScribe) -->
     <link rel="stylesheet" href="css/header-menus.css">
     <!-- Explicit favicon to avoid default /favicon.ico 404 -->
@@ -53,7 +56,7 @@
                 <div class="header-titles">
                     <h1>USMC FITNESS REPORT EVALUATOR</h1>
                     <div class="header-subtitle-row">
-                        <p class="header-subtitle">Unbiased FITREP marking assistance tool by Semper Admin</p>
+                        <p class="header-subtitle">FITREP methodology aid</p>
                     </div>
                 </div>
             </div>
@@ -327,7 +330,7 @@
                 <p class="section-i-length-hint" id="sectionILengthHint">Most Section I comments run about 100&ndash;175 words.</p>
                 <p class="section-i-space-note" id="sectionISpaceNote">If Section I runs past the space on the form, continue it on an addendum page. (MCO 1610.7B ch. 4 para 13c(1)(a))</p>
                 <div class="section-i-style-check" id="sectionIStyleCheck" role="status" aria-live="polite"></div>
-                <!-- Optional assistant. Works only from the local helper. See CHARTER-AMENDMENT-001.md. -->
+                <!-- GunnyBot field menu mount (GENAI_ENABLED builds only; stays empty otherwise). -->
                 <div data-assistant-panel="sectionI"></div>
             </div>
             
@@ -424,7 +427,7 @@
                 <span>Minimum recommended: 30 words</span>
             </div>
 
-            <!-- Optional assistant. Works only from the local helper. See CHARTER-AMENDMENT-001.md. -->
+            <!-- GunnyBot field menu mount (GENAI_ENABLED builds only; stays empty otherwise). -->
             <div data-assistant-panel="justification"></div>
             
             <div class="justification-buttons">
@@ -588,13 +591,18 @@
     <script src="js/app.js"></script>
     <!-- Header menus, dialogs and Settings. Must load before the GunnyBot panel, which builds on them. -->
     <script src="js/headerMenus.js"></script>
-    <!-- Optional GenAI.mil assistant. Works only from the local helper; Settings holds the setup steps. See CHARTER-AMENDMENT-001.md. -->
+    <!-- GunnyBot notice (notice only: no inputs, buttons or links). Ships in every build. -->
+    <script src="js/gunnybotNotice.js"></script>
+    <!-- GunnyBot (GenAI.mil) assistant: planned capability, disabled pending approval (POA&M 05).
+         GENAI_ENABLED builds only; the deployed build leaves these scripts out. -->
+    <!-- @genai-start -->
     <script src="js/gunnybot/keyring.js"></script>
     <script src="js/gunnybot/localHost.js"></script>
     <script src="js/gunnybot/securityScan.js"></script>
     <script src="js/gunnybot/prompts.js"></script>
     <script src="js/gunnybot/client.js"></script>
     <script src="js/gunnybot/panel.js"></script>
+    <!-- @genai-end -->
     <script src="js/sectionIGenerators.js"></script>
     <!-- Centralized delegated event wiring loads LAST so all global handlers exist. -->
     <script src="js/eventWiring.js"></script>

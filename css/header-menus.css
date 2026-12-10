@@ -108,6 +108,14 @@ body.dark .hm-trigger .hm-ic { color: var(--color-marine-blue-100); }
   color: var(--color-muted-foreground);
 }
 .hm-sep { height: 1px; margin: 4px -4px; background: var(--color-border); }
+
+/* GunnyBot notice (js/gunnybotNotice.js): text only, in the header popup and Settings */
+.hm-list--notice { width: 340px; padding: 12px 14px; }
+.hm-list--notice:focus { outline: none; }
+.hm-list--notice:focus-visible { outline: 2px solid var(--color-ring, currentColor); outline-offset: 2px; }
+.gunny-notice__title { margin: 0 0 6px; font-size: var(--text-base); font-weight: 700; }
+.gunny-notice__text { margin: 0 0 6px; font-size: var(--text-sm); line-height: 1.45; }
+.gunny-notice__muted { margin: 0; font-size: var(--text-xs); line-height: 1.45; color: var(--color-muted-foreground); }
 .hm-item {
   display: flex;
   align-items: center;

@@ -44,11 +44,30 @@ test('File menu: caption, Load, Download, a separator, then a destructive Start 
   assert.strictEqual(list.find((i) => i.label === 'Resume saved evaluation').hidden, true);
 });
 
-test('GunnyBot menu: setup, consistency (needs results), RO Section K', () => {
-  assert.deepStrictEqual(labels(items('gunnybot')), ['Set up GunnyBot...', 'Check consistency', 'RO: draft Section K...']);
-  const cc = items('gunnybot').find((i) => i.label === 'Check consistency');
-  assert.strictEqual(cc.disabled, true);
-  assert.match(cc.title, /results/);
+// GENAI_ENABLED=true path: the GunnyBot panel is loaded (POA&M 05 keeps it
+// in source; the deployed build cuts this path, see genaiBuild.test.js).
+function withPanel(fn) {
+  const had = Object.prototype.hasOwnProperty.call(global, 'window');
+  const prev = global.window;
+  global.window = { FitrepAssistantPanel: { openConsistencyDialog() {}, openSectionKDialog() {} } };
+  try { return fn(); } finally { if (had) global.window = prev; else delete global.window; }
+}
+
+test('GunnyBot menu (GENAI_ENABLED build, panel loaded): setup, consistency (needs results), RO Section K', () => {
+  withPanel(() => {
+    assert.deepStrictEqual(labels(items('gunnybot')), ['Set up GunnyBot...', 'Check consistency', 'RO: draft Section K...']);
+    const cc = items('gunnybot').find((i) => i.label === 'Check consistency');
+    assert.strictEqual(cc.disabled, true);
+    assert.match(cc.title, /results/);
+  });
+});
+
+test('GunnyBot menu without the panel (default build): a notice only, no items to run', () => {
+  const def = Menus.menuDefs().find((d) => d.id === 'gunnybot');
+  assert.strictEqual(def.label, 'GunnyBot');
+  assert.strictEqual(typeof def.notice, 'function');
+  assert.strictEqual(def.getItems, undefined);
+  assert.match(menuSrc, /role', isNotice \? 'dialog' : 'menu'/);
 });
 
 test('Export menu: Print, Copy, Download text, Keying checklist; disabled with a reason until results exist', () => {

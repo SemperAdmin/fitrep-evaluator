@@ -74,10 +74,14 @@ test('.gitattributes pins line endings; .cfignore excludes downloads/ and the he
   assert.ok(cf.includes('host-python/'));
 });
 
-test('the Pages workflow does not publish downloads/', () => {
+test('the Pages workflow does not publish downloads/', async () => {
+  // Pages publishes dist/, which scripts/build.mjs assembles (POA&M 05).
   const yml = read('.github/workflows/pages.yml').toString('utf8');
-  assert.match(yml, /required="[^"]*"/);
-  assert.ok(!/required="[^"]*downloads/.test(yml));
+  assert.match(yml, /npm run build/);
+  assert.match(yml, /^\s*path: dist\s*$/m);
+  const B = await import(path.join(__dirname, '..', 'scripts', 'build.mjs'));
+  assert.ok(![...B.SITE_FILES, ...B.SITE_DIRS].some((p) => /downloads|host-python/.test(p)));
+  assert.ok(B.NEVER.includes('downloads') && B.NEVER.includes('host-python'));
 });
 
 test('index.html loads the assistant scripts in dependency order', () => {

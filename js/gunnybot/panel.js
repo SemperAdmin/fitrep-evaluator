@@ -29,7 +29,7 @@
   const Client = isNode ? require('./client.js') : window.FitrepAssistant;
 
   // The one short notice, in Settings > GunnyBot and at the top of every answer.
-  const NOTICE = 'Advisory. GenAI.mil: CUI and PII authorized, not PHI. Synthetic data only.';
+  const NOTICE = 'Advisory only. Synthetic data only.';
 
   const NEED_KEY = 'No GenAI.mil key in this tab. Add your key here to use GunnyBot.';
   const NOT_HELPER =

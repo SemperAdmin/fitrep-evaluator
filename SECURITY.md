@@ -8,3 +8,10 @@ practical.
 
 This is a static site: it has no accounts and stores no user data on a
 server. See the README for what, if anything, leaves the browser.
+
+GunnyBot, the GenAI.mil assistant, is a planned capability. It is disabled
+and absent from every deployed build (build-time flag `GENAI_ENABLED`, off
+by default; see the README). The deployed site sends no data to GenAI.mil
+or anywhere else, offers no helper download, and its fetch guard has no
+loopback exception. CI fails a build that contains `api.genai.mil`, a
+loopback address or a helper port (`scripts/check-genai-strings.mjs`).
