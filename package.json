@@ -5,6 +5,8 @@
   "private": true,
   "license": "MIT",
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "check:genai": "node scripts/check-genai-strings.mjs dist",
     "test": "node tests/run-tests.js",
     "lint": "eslint .",
     "docs:coverage": "node scripts/jsdoc-coverage.js"

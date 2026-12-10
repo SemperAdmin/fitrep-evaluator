@@ -13,8 +13,15 @@
  * No storage here except through js/settings.js (CHARTER-AMENDMENT-003.md).
  * No innerHTML: text goes in with textContent, icons are parsed SVG.
  *
- * Public surface: window.FitrepMenus. Load after settings.js and before the
- * gunnybot scripts. Under Node only menuDefs() is exported, for tests.
+ * Public surface: window.FitrepMenus. Load after settings.js and
+ * gunnybotNotice.js, and before the gunnybot scripts. Under Node only
+ * menuDefs() is exported, for tests.
+ *
+ * GunnyBot (POA&M 05): the deployed build has no GunnyBot code, so the
+ * GunnyBot menu and Settings > GunnyBot show the notice from
+ * js/gunnybotNotice.js and nothing else. The live GunnyBot entries sit
+ * between @genai-start and @genai-end lines, which scripts/build.mjs cuts
+ * unless the build-time flag GENAI_ENABLED is 'true'.
  */
 /* global module */
 (function () {
@@ -157,6 +164,16 @@
     return !!(c && window.getComputedStyle(c).display !== 'none');
   }
 
+  /**
+   * The GunnyBot notice element, from js/gunnybotNotice.js.
+   * @returns {Element} The notice, or a one-line fallback if the stub is missing.
+   */
+  function gunnyNotice() {
+    const N = typeof window !== 'undefined' ? window.FitrepGunnyNotice : null;
+    if (N && typeof N.build === 'function') return N.build(document);
+    return el('p', 'hm-help', 'GunnyBot helper not yet available');
+  }
+
   function toast(message, type) {
     if (typeof window.showToast === 'function') window.showToast(message, type || 'info');
   }
@@ -176,6 +193,9 @@
    *   title, run}; {sep: true} is a separator; {caption: 'text'} a small heading.
    *   An item with `items` (an array of items) opens them in a flyout beside it:
    *   Right, Enter or a click opens it, Left or Esc goes back. One level only.
+   *   With `notice` (a function returning an element) in place of getItems,
+   *   the popup is a non-modal dialog that shows that element only: no
+   *   menu items, nothing to activate. Esc, Tab or a click outside closes it.
    * @returns {{root: Element, trigger: Element, open: function, close: function,
    *   isOpen: function(): boolean, refresh: function, reposition: function}} The menu.
    */
@@ -184,7 +204,10 @@
     const trigger = el('button', 'hm-trigger');
     trigger.type = 'button';
     trigger.id = 'menuBtn-' + opts.id;
+    const isNotice = typeof opts.notice === 'function';
+    // A notice opens a non-modal dialog, not a menu.
     trigger.setAttribute('aria-haspopup', 'menu');
+    if (isNotice) trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.setAttribute('aria-expanded', 'false');
     trigger.setAttribute('aria-controls', 'menu-' + opts.id);
     trigger.setAttribute('aria-label', opts.ariaLabel || opts.label);
@@ -195,10 +218,11 @@
     trigger.appendChild(chev);
     root.appendChild(trigger);
 
-    const list = el('div', 'hm-list');
+    const list = el('div', 'hm-list' + (isNotice ? ' hm-list--notice' : ''));
     list.id = 'menu-' + opts.id;
-    list.setAttribute('role', 'menu');
+    list.setAttribute('role', isNotice ? 'dialog' : 'menu');
     list.setAttribute('aria-labelledby', trigger.id);
+    if (isNotice) list.tabIndex = -1;
     list.hidden = true;
 
     let typed = '';
@@ -304,6 +328,10 @@
 
     function fill() {
       list.textContent = '';
+      if (isNotice) {
+        try { list.appendChild(opts.notice()); } catch (e) { report(e); }
+        return;
+      }
       let items = [];
       try { items = opts.getItems() || []; } catch (e) { report(e); }
       items.forEach(function (it) { buildItem(it, list); });
@@ -399,6 +427,7 @@
       place();
       trigger.setAttribute('aria-expanded', 'true');
       openMenu = self;
+      if (isNotice) { if (focus !== false) list.focus(); return; }
       if (focus === 'last') focusItem(-1); else if (focus !== false) focusItem(0);
     }
 
@@ -663,14 +692,19 @@
 
   function buildGunnyPane(reason) {
     const pane = el('div', 'hm-pane');
-    if (reason) {
-      const r = el('p', 'hm-reason', reason);
-      r.setAttribute('role', 'status');
-      pane.appendChild(r);
-    }
+    // @genai-start
     const P = window.FitrepAssistantPanel;
-    if (P && typeof P.buildSettingsPane === 'function') pane.appendChild(P.buildSettingsPane());
-    else pane.appendChild(el('p', 'hm-help', 'GunnyBot is not available.'));
+    if (P && typeof P.buildSettingsPane === 'function') {
+      if (reason) {
+        const r = el('p', 'hm-reason', reason);
+        r.setAttribute('role', 'status');
+        pane.appendChild(r);
+      }
+      pane.appendChild(P.buildSettingsPane());
+      return pane;
+    }
+    // @genai-end
+    pane.appendChild(gunnyNotice());
     return pane;
   }
 
@@ -762,6 +796,34 @@
   }
 
   /**
+   * The header GunnyBot menu. Notice only, unless this is a GENAI_ENABLED
+   * build and the GunnyBot panel is loaded.
+   * @returns {object} The menu definition.
+   */
+  function gunnyMenuDef() {
+    const def = { id: 'gunnybot', label: 'GunnyBot', icon: 'bot', ariaLabel: 'GunnyBot (not yet available)', notice: gunnyNotice };
+    // @genai-start
+    const P = typeof window !== 'undefined' ? window.FitrepAssistantPanel : null;
+    if (P) {
+      delete def.notice;
+      def.ariaLabel = 'GunnyBot';
+      def.getItems = function () {
+        const ok = hasResults();
+        return [
+          { caption: 'Optional, GenAI.mil' },
+          { id: 'setup', label: 'Set up GunnyBot', ellipsis: true, icon: 'key', run: function () { openSettings('gunnybot'); } },
+          { id: 'consistency', label: 'Check consistency', icon: 'search', disabled: !ok, title: ok ? '' : NO_RESULTS,
+            run: function () { P.openConsistencyDialog(); } },
+          { id: 'sectionK', label: 'RO: draft Section K', ellipsis: true, icon: 'user',
+            run: function () { P.openSectionKDialog(); } }
+        ];
+      };
+    }
+    // @genai-end
+    return def;
+  }
+
+  /**
    * Describe the four header menus. Pure data plus closures, so tests can
    * read the structure without a browser.
    * @returns {Array<object>} The menu definitions, in header order.
@@ -785,21 +847,7 @@
           ];
         }
       },
-      {
-        id: 'gunnybot', label: 'GunnyBot', icon: 'bot',
-        getItems: function () {
-          const P = typeof window !== 'undefined' ? window.FitrepAssistantPanel : null;
-          const ok = hasResults();
-          return [
-            { caption: 'Optional, GenAI.mil' },
-            { id: 'setup', label: 'Set up GunnyBot', ellipsis: true, icon: 'key', run: function () { openSettings('gunnybot'); } },
-            { id: 'consistency', label: 'Check consistency', icon: 'search', disabled: !ok, title: ok ? '' : NO_RESULTS,
-              run: function () { if (P) P.openConsistencyDialog(); } },
-            { id: 'sectionK', label: 'RO: draft Section K', ellipsis: true, icon: 'user',
-              run: function () { if (P) P.openSectionKDialog(); } }
-          ];
-        }
-      },
+      gunnyMenuDef(),
       {
         id: 'export', label: 'Export', icon: 'download',
         disabledReason: function () { return hasResults() ? '' : NO_RESULTS; },

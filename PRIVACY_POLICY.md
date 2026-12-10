@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Effective Date:** June 2, 2026  
-**Last Updated:** November 27, 2026
+**Last Updated:** December 10, 2026
 
 ## 1. Introduction
 
@@ -38,9 +38,9 @@ This Application does **not** automatically collect:
 - Behavioral analytics or usage patterns
 - Session tokens or authentication credentials
 
-**Why?** The Application's own script (`js/config.js`) blocks network calls from the page. `XMLHttpRequest`, `WebSocket`, `EventSource` and `navigator.sendBeacon` have no allowed use: constructing the first three throws an error, and `sendBeacon` returns `false` without sending anything. `fetch` is blocked except for the exception below. The page loads no analytics, advertising or third-party scripts, and sends no telemetry. This is a safeguard against accidental use by the Application's own code, not a browser-enforced security boundary: other scripts on the page, or browser extensions, are not constrained by it. Loading the Application's own files from the hosting platform is ordinary page loading and is not affected.
+**Why?** The Application's own script (`js/config.js`) blocks network calls from the page. `XMLHttpRequest`, `WebSocket`, `EventSource` and `navigator.sendBeacon` have no allowed use: constructing the first three throws an error, and `sendBeacon` returns `false` without sending anything. `fetch` is blocked too, with no exception in the deployed Application (see below). The page loads no analytics, advertising or third-party scripts, and sends no telemetry. This is a safeguard against accidental use by the Application's own code, not a browser-enforced security boundary: other scripts on the page, or browser extensions, are not constrained by it. Loading the Application's own files from the hosting platform is ordinary page loading and is not affected.
 
-**The one exception (CHARTER-AMENDMENT-001).** Only when the page itself is served from your own computer (`localhost`, `127.0.0.1` or `[::1]`), the opt-in assistant in section 6.1 may make two same-origin `fetch` calls to the local helper program running on that computer: `POST /api/v1/chat/completions` and `GET /api/v1/models`, with no query string. Any other method, path, origin or query is blocked, and on the hosted copies (cloud.gov and GitHub Pages) these calls are blocked too.
+**No GenAI exception in the deployed Application.** CHARTER-AMENDMENT-001 describes a planned exception for GunnyBot, an assistant that would reach GenAI.mil through a helper program on your own computer. That capability is disabled and is not part of the deployed Application (cloud.gov and GitHub Pages) until the Application is approved for official use (see 6.1). In the deployed Application every `fetch` call is blocked.
 
 **Hosting.** The hosting platforms (cloud.gov and GitHub Pages) keep standard web server access logs, such as IP address, time, requested page and browser type, for operations and security. Semper Admin does not add tracking of its own.
 
@@ -53,13 +53,12 @@ While you work, the Application keeps your evaluation in progress in your browse
 - Sent to any server
 - Written to any other local storage key, sessionStorage, IndexedDB or cookies
 - Backed up to cloud services
-- Saved with your GenAI.mil key, which is never stored
 
 The saved draft and the saved settings below are the only data the Application keeps. The draft is described in CHARTER-AMENDMENT-002.md.
 
 ### 4.1.2 Saved Settings
 
-If you use Settings, the Application saves a second small item in your browser's local storage, under one key, `fitrep.settings.v1`. It holds only a default Reporting Senior name and rank that you choose to enter (used to pre-fill the setup card) and your light or dark mode choice. It stays on your device, in this browser, and is never sent anywhere. It never holds evaluation content or your GenAI.mil key. Use synthetic data only, including for the default name. It is described in CHARTER-AMENDMENT-003.md.
+If you use Settings, the Application saves a second small item in your browser's local storage, under one key, `fitrep.settings.v1`. It holds only a default Reporting Senior name and rank that you choose to enter (used to pre-fill the setup card) and your light or dark mode choice. It stays on your device, in this browser, and is never sent anywhere. It never holds evaluation content. Use synthetic data only, including for the default name. It is described in CHARTER-AMENDMENT-003.md.
 
 ### 4.1.1 Download and Load
 
@@ -104,18 +103,13 @@ We do **not** use your information for:
 - Social media platforms
 - Government systems (DADMS, DITPR-DON, Marine Corps databases)
 
-**All computation occurs locally in your browser.** There is no backend server, no API calls, and no data transmission, with the one opt-in exception in 6.1.
+**All computation occurs locally in your browser.** There is no backend server, no API calls, and no data transmission.
 
-### 6.1 Optional GunnyBot (GenAI.mil), Loopback Only
+### 6.1 GunnyBot (GenAI.mil): Planned, Not Available
 
-Under [CHARTER-AMENDMENT-001.md](CHARTER-AMENDMENT-001.md), the optional GunnyBot assistant works **only** when you run the local helper on your own computer and open the Application at `http://127.0.0.1:8768`. The cloud.gov and GitHub Pages copies never use it. The helper is not offered for download until the app has an approval to operate (CHARTER-AMENDMENT-005.md), so GunnyBot is currently unavailable to users of the hosted copies.
+GunnyBot is a planned GenAI.mil assistant. It is **disabled and absent from the deployed Application** until the Application is approved for official use (CHARTER-AMENDMENT-005.md). The deployed build contains no GunnyBot code: the GunnyBot menu shows a notice only, there is nothing to set up, no key is asked for, and **no data leaves your browser for GenAI.mil or any other service.** The helper program GunnyBot would need is not offered for download.
 
-When you press Proofread with GunnyBot, Rewrite with GunnyBot, or Draft Section I with GunnyBot, the page sends the text of that field (and, for Draft, the trait grades and directed comments) with your GenAI.mil key to the helper. The helper forwards it to GenAI.mil and returns the result.
-
-- The Marine name and evaluator name are never sent.
-- Text shaped like an SSN or EDIPI needs your confirmation before it is sent. You are responsible for what you submit.
-- Your key stays in page memory only. The helper stores and logs nothing.
-- GenAI.mil processes the text under its own terms. GenAI.mil is authorized for CUI and PII, not PHI. This Application still takes synthetic data only.
+The rule for this Application does not change: synthetic data only.
 
 ## 7. Data Subject Rights
 
@@ -133,7 +127,7 @@ Edit your evaluation in the Application, or load a corrected file. Nothing is he
 
 ### 7.4 Right to Opt-Out
 
-The Application does not use sessionStorage, IndexedDB, cookies or analytics, and its script blocks network calls (see 3.2). The exceptions are the local draft in 4.1 and the settings in 4.1.2, which you can clear at any time, and the opt-in GunnyBot call in 6.1.
+The Application does not use sessionStorage, IndexedDB, cookies or analytics, and its script blocks network calls (see 3.2). The exceptions are the local draft in 4.1 and the settings in 4.1.2, which you can clear at any time.
 
 ## 8. Synthetic Data Requirement
 
@@ -157,7 +151,7 @@ Because no data is transmitted over the network, there is no in-transit encrypti
 
 The Application enforces the following security controls at the browser level:
 
-- Network calls are blocked by the Application's script: `fetch` (except the loopback exception in 3.2), `XMLHttpRequest`, `WebSocket`, `EventSource` and `navigator.sendBeacon`. A Content-Security-Policy in `index.html` also restricts the page to its own origin
+- Network calls are blocked by the Application's script: `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and `navigator.sendBeacon`. A Content-Security-Policy in `index.html` also restricts the page to its own origin
 - localStorage writes are blocked except the two keys `fitrep.draft.v1` and `fitrep.settings.v1`; sessionStorage writes are blocked
 - The Application does not use IndexedDB, cookies, or a service worker
 - No external scripts or third-party code is loaded

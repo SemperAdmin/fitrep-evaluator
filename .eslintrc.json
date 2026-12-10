@@ -1,4 +1,5 @@
 {
+  "ignorePatterns": ["dist/", "dist-*/", "_site/"],
   "env": {
     "browser": true,
     "es2021": true

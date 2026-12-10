@@ -426,8 +426,8 @@ if (typeof window !== 'undefined') {
         globalLifecycle.cleanup();
     });
 
-    // Periodic leak check in development
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    // Periodic leak check in development (page served as localhost)
+    if (window.location.hostname === 'localhost') {
         const monitor = new MemoryMonitor();
         globalLifecycle.setInterval(() => {
             const leakCheck = monitor.checkLeaks();

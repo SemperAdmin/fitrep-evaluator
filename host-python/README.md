@@ -6,7 +6,7 @@ It serves the FitRep Evaluator on `http://127.0.0.1:8768` and forwards the assis
 
 ## Run it on a Marine Corps network (MCEN) workstation
 
-> **Download suspended.** Until the app has an approval to operate, the hosted copies do not offer this helper for download and the app shows no run steps (CHARTER-AMENDMENT-005.md). The steps below are for developers running it from a source checkout.
+> **Download suspended; GunnyBot absent from deployed builds (POA&M 05).** Until the app has an approval to operate, the hosted copies do not offer this helper for download, and the deployed build contains no GunnyBot code (build-time flag `GENAI_ENABLED` off; see the repository README). The page the helper fetches from cloud.gov is therefore the notice-only build. The steps below are for developers running it from a source checkout with `--webroot` pointing at a `GENAI_ENABLED=true` build.
 
 1. From a source checkout, in the `host-python` folder, run:
    ```powershell
@@ -17,11 +17,11 @@ It serves the FitRep Evaluator on `http://127.0.0.1:8768` and forwards the assis
 4. Open the AI assistant panel, paste your STARK key, and pick a task.
 5. Leave the window open. Closing it, or pressing Ctrl+C, stops the helper.
 
-The page itself is fetched from `fitrep-evaluator.app.cloud.gov` through the same proxy, and kept in memory while the helper runs. To serve a local checkout instead, pass `--webroot <folder>` (the repository root).
+The page itself is fetched from `fitrep-evaluator.app.cloud.gov` through the same proxy, and kept in memory while the helper runs. To serve a local checkout instead, pass `--webroot <folder>`: the repository root (the source, which loads the GunnyBot scripts) or the output of `GENAI_ENABLED=true npm run build -- dist-genai`.
 
 The app stores nothing in the browser, so nothing carries over between the cloud.gov tab and the helper's tab. Start your evaluation in the helper's tab.
 
-Use synthetic data only, under this tool's charter. GenAI.mil itself is authorized for CUI and PII, not PHI. Before sending text that looks like an SSN or a 10-digit ID, GunnyBot asks you to confirm, as SemperScribe does. It never sends the Marine name or evaluator name. The terms are in `CHARTER-AMENDMENT-001.md`.
+Use synthetic data only, under this tool's charter. Before sending text that looks like an SSN or a 10-digit ID, GunnyBot asks you to confirm, as SemperScribe does. It never sends the Marine name or evaluator name. The terms are in `CHARTER-AMENDMENT-001.md`.
 
 ## Outbound routes
 

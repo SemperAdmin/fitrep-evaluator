@@ -10,6 +10,9 @@
  * AMENDED under CHARTER-AMENDMENT-001.md: when, and only when, the page is
  * served from loopback, the fetch guard lets through exactly two same-origin
  * calls to the local helper. Every other fetch is blocked as before.
+ * POA&M 05: that exception exists only in a GENAI_ENABLED build. The regions
+ * between @genai-start and @genai-end lines are cut by scripts/build.mjs from
+ * every deployed build, so there the fetch guard blocks every call.
  *
  * AMENDED under CHARTER-AMENDMENT-002.md: the storage guard lets through
  * exactly one localStorage key, 'fitrep.draft.v1', for save and resume on
@@ -38,8 +41,10 @@
     webSocketAllowed: false,
     externalEndpoints: [],
     loopbackHelperCalls: Object.freeze([
+      // @genai-start
       Object.freeze({ method: 'POST', path: '/api/v1/chat/completions' }),
       Object.freeze({ method: 'GET', path: '/api/v1/models' })
+      // @genai-end
     ])
   };
 
@@ -70,6 +75,7 @@
     }
   }
 
+  // @genai-start
   // True when the page itself is served from this computer.
   function isLoopbackHost(hostname) {
     return hostname === 'localhost' || hostname === '127.0.0.1' ||
@@ -114,6 +120,7 @@
       return null;
     }
   }
+  // @genai-end
 
   // Method and pathname of a blocked call, for the console. Never throws.
   function safeDescribe(input, init) {
@@ -133,12 +140,17 @@
     window.PERSISTENCE_POLICY = Object.freeze(PERSISTENCE_POLICY);
 
     // Defensive guard - if any module attempts to call fetch, log and block.
-    // Only the two loopback helper calls above pass through.
+    // In a GENAI_ENABLED build only, the two loopback helper calls above pass
+    // through; in the deployed build nothing does.
     if (window.fetch && !window.__POC_FETCH_BLOCKED__) {
+      // @genai-start
       const originalFetch = window.fetch.bind(window);
+      // @genai-end
       window.fetch = function blockedFetch(input, init) {
+        // @genai-start
         const call = normalizeHelperCall(input, init);
         if (call) return originalFetch(call.fetchInput, init);
+        // @genai-end
         // Log only the method and path: never arguments, headers or bodies.
         console.error('[poc-guard] fetch() call blocked. PoC mode prohibits external network I/O.', safeDescribe(input, init));
         throw new Error('Network I/O is prohibited in PoC mode. See PoC-CHARTER.md paragraph 4.');

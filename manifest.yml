@@ -4,6 +4,6 @@ applications:
     memory: 128M
     disk_quota: 1G
     instances: 1
-    path: .
+    path: dist
     buildpacks:
       - staticfile_buildpack

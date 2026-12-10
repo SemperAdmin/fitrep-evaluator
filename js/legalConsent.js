@@ -142,7 +142,7 @@
     privacy: `# Privacy Policy
 
 **Effective Date:** June 2, 2026
-**Last Updated:** November 27, 2026
+**Last Updated:** December 10, 2026
 
 ## 1. Introduction
 
@@ -158,11 +158,10 @@ When you use the evaluation methodology, you may enter:
 
 ## 3. Storage and Data Retention
 
-Your work in progress is saved on **your device only**, in your browser's local storage under one key (fitrep.draft.v1), so a reload does not lose it. You may also download it as a file and load it back. If you use Settings, a second small item (key fitrep.settings.v1) holds only a default Reporting Senior name and rank you enter and your light or dark mode choice; it never holds evaluation content or your GenAI.mil key. No data is:
+Your work in progress is saved on **your device only**, in your browser's local storage under one key (fitrep.draft.v1), so a reload does not lose it. You may also download it as a file and load it back. If you use Settings, a second small item (key fitrep.settings.v1) holds only a default Reporting Senior name and rank you enter and your light or dark mode choice; it never holds evaluation content. No data is:
 - Sent to any server
 - Written to any other local storage key (only fitrep.draft.v1 and fitrep.settings.v1 are used), IndexedDB, or cookies
 - Backed up to cloud services
-- Saved with your GenAI.mil key, which is never stored
 
 You can delete the saved draft at any time with File > Start over or "Discard", and your settings with Settings > Profile > "Clear my saved settings", or by clearing this site's data in your browser.
 
@@ -175,6 +174,8 @@ You can delete the saved draft at any time with File > Start over or "Discard", 
 - Analytics platforms
 - Email or messaging services
 - Government systems
+
+GunnyBot, a planned GenAI.mil assistant, is disabled and is not part of this Application until it is approved for official use. No data leaves your browser for GenAI.mil.
 
 ## 5. Synthetic Data Requirement
 
