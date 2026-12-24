@@ -42,7 +42,8 @@ jobs:
         run: openssl version
 
       - name: No downloadable helper copy is published
-        run: python -I -c "import os, sys; bad=[p for p in ('downloads/fitrep_host.py','downloads/start_fitrep_host.bat') if os.path.exists(p)]; sys.exit('helper download present (suspended pending approval): %s' % bad if bad else 0)"
+        run: |
+          python -I -c "import os, sys; bad=[p for p in ('downloads/fitrep_host.py','downloads/start_fitrep_host.bat') if os.path.exists(p)]; sys.exit('helper download present (suspended pending approval): %s' % bad if bad else 0)"
 
       - name: Compile
         run: python -I -m py_compile host-python/fitrep_host.py
